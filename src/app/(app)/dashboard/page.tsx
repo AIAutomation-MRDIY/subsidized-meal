@@ -49,14 +49,7 @@ export default async function DashboardPage({
       select: { id: true, serviceWeekStart: true, orderOpenAt: true, orderCutoffAt: true, status: true },
     }));
 
-  const [userCycleOrder, upcomingItems, recentOrders, monthOrders] = await Promise.all([
-    activeCycle
-      ? prisma.order.findFirst({
-          where: { userId: user.id, cycleId: activeCycle.id, status: { not: 'CART' as const } },
-          select: { netSen: true, reference: true },
-        })
-      : Promise.resolve(null),
-
+  const [upcomingItems, recentOrders, monthOrders] = await Promise.all([
     prisma.orderItem.findMany({
       where: {
         serviceDate: { gte: todayUtc },
@@ -114,7 +107,6 @@ export default async function DashboardPage({
   const topDishes = [...dishMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   const isOrderingOpen = phase === 'OPEN';
-  const hasOrdered = !!userCycleOrder;
 
   return (
     <>
@@ -137,53 +129,23 @@ export default async function DashboardPage({
         }
       />
 
-      {/* ── Current cycle order status ─────────────────────────────────────── */}
-      {activeCycle && phase ? (
-        <div
-          className={`mb-6 rounded-xl border px-5 py-4 ${
-            hasOrdered
-              ? 'border-emerald-200 bg-emerald-50'
-              : isOrderingOpen
-              ? 'border-amber-200 bg-amber-50'
-              : 'border-slate-200 bg-slate-50'
-          }`}
-        >
+      {/* ── Ordering open banner ───────────────────────────────────────────── */}
+      {activeCycle && isOrderingOpen ? (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p
-                className={`text-sm font-semibold ${
-                  hasOrdered
-                    ? 'text-emerald-900'
-                    : isOrderingOpen
-                    ? 'text-amber-900'
-                    : 'text-slate-700'
-                }`}
-              >
-                {hasOrdered
-                  ? `✓ Order placed — ${formatWeekRange(activeCycle.serviceWeekStart, locale)}`
-                  : isOrderingOpen
-                  ? `Ordering is open — ${formatWeekRange(activeCycle.serviceWeekStart, locale)}`
-                  : `No order placed — ${formatWeekRange(activeCycle.serviceWeekStart, locale)}`}
+              <p className="text-sm font-semibold text-amber-900">
+                Ordering is open — {formatWeekRange(activeCycle.serviceWeekStart, locale)}
               </p>
-              {hasOrdered && userCycleOrder ? (
-                <p className="mt-0.5 text-xs text-emerald-700">
-                  {formatSen(userCycleOrder.netSen)}
-                </p>
-              ) : isOrderingOpen && activeCycle.orderCutoffAt ? (
+              {activeCycle.orderCutoffAt ? (
                 <p className="mt-0.5 text-xs text-amber-700">
-                  Ordering closes {formatDateTime(activeCycle.orderCutoffAt, locale)}
+                  Closes {formatDateTime(activeCycle.orderCutoffAt, locale)}
                 </p>
               ) : null}
             </div>
-            {isOrderingOpen ? (
-              <Link href="/menu" className="btn-primary btn-sm shrink-0">
-                {hasOrdered ? 'Order More' : 'Order Now'}
-              </Link>
-            ) : hasOrdered && userCycleOrder ? (
-              <Link href={`/orders/${userCycleOrder.reference}`} className="btn-secondary btn-sm shrink-0">
-                View Order
-              </Link>
-            ) : null}
+            <Link href="/menu" className="btn-primary btn-sm shrink-0">
+              Order Now
+            </Link>
           </div>
         </div>
       ) : null}
