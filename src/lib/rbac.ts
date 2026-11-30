@@ -68,7 +68,7 @@ export function landingPathFor(role: Role): string {
     case 'RECEPTION':
       return '/reception';
     default:
-      return '/menu';
+      return '/dashboard';
   }
 }
 

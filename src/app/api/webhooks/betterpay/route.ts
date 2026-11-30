@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyBetterpayWebhook } from '@/lib/betterpay';
+import { createOrderPaidNotification } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -113,6 +114,9 @@ export async function POST(req: NextRequest) {
         });
       });
       console.log('[betterpay webhook] Order paid:', order.reference);
+      createOrderPaidNotification(order.id).catch((err) =>
+        console.error('[betterpay webhook] notification failed for', order.reference, err),
+      );
     } else {
       console.log('[betterpay webhook] Order already processed:', order.reference, order.status);
     }

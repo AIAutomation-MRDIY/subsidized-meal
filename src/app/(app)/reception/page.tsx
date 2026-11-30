@@ -25,8 +25,10 @@ export default async function ReceptionPage({
   // hidden in the UI - see receptionSiteRestriction and reception/actions.ts.
   const restriction = await receptionSiteRestriction(user.id);
 
+  const today = new Date(toDateKey(new Date()) + 'T00:00:00.000Z');
+
   const cycles = await prisma.menuCycle.findMany({
-    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] } },
+    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] }, serviceWeekStart: { lte: today } },
     orderBy: { serviceWeekStart: 'desc' },
     take: 20,
     select: { id: true, serviceWeekStart: true, status: true, orderOpenAt: true, orderCutoffAt: true },
@@ -64,15 +66,19 @@ export default async function ReceptionPage({
     confirmations.map((c) => [`${c.deliverySiteId}|${toDateKey(c.serviceDate)}`, c]),
   );
 
+  // Only show days that have already arrived — future service dates are hidden
+  // so reception staff can't pre-confirm tomorrow's delivery today.
+  const visibleSheet = sheet.filter((r) => r.serviceDate <= today);
+
   const bySite = new Map<string, typeof sheet>();
-  for (const row of sheet) {
+  for (const row of visibleSheet) {
     const bucket = bySite.get(row.deliverySiteName);
     if (bucket) bucket.push(row);
     else bySite.set(row.deliverySiteName, [row]);
   }
 
-  const totalSiteDays = sheet.length;
-  const confirmedCount = sheet.filter(
+  const totalSiteDays = visibleSheet.length;
+  const confirmedCount = visibleSheet.filter(
     (r) => confirmedByKey.get(`${r.deliverySiteId}|${toDateKey(r.serviceDate)}`)?.receivedAt,
   ).length;
   const pendingCount = totalSiteDays - confirmedCount;
@@ -131,7 +137,7 @@ export default async function ReceptionPage({
         </div>
       ) : null}
 
-      {sheet.length === 0 ? (
+      {visibleSheet.length === 0 ? (
         <EmptyState
           title={t('nothingToReceiveYet')}
           hint={restriction ? t('nothingToReceiveYetHintScoped', { site: restriction.name }) : t('nothingToReceiveYetHint')}

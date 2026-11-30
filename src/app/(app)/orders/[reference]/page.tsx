@@ -79,11 +79,11 @@ export default async function OrderDetailPage({
       </div>
 
       <PageHeader
-        title={`Order ${order.reference}`}
+        title={`${t('orderId')}: ${order.reference}`}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} />
-            <span>{formatWeekRange(order.cycle.serviceWeekStart, locale)}</span>
+            <span>{t('cycleWeek')}: {formatWeekRange(order.cycle.serviceWeekStart, locale)}</span>
             {!isOwner ? <span>· {order.user.name}</span> : null}
           </span>
         }
@@ -157,12 +157,12 @@ export default async function OrderDetailPage({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Section title={t('meals')} description={t('lineItems', { count: order.items.length })}>
+        <Section title={t('meals')}>
           <div className="divide-y divide-slate-100">
             {[...byDay.entries()].map(([dateKey, items]) => (
               <div key={dateKey} className="px-5 py-3">
                 <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {formatDate(items[0].serviceDate, 'weekday', locale)} · {formatDate(items[0].serviceDate, 'long', locale)}
+                  {formatDate(items[0].serviceDate, 'full', locale)}
                 </div>
                 <ul className="space-y-1">
                   {items.map((item) => (
@@ -209,33 +209,12 @@ export default async function OrderDetailPage({
                 value={order.submittedAt ? formatDateTime(order.submittedAt, locale) : '—'}
               />
               <Row label={t('paid')} value={order.paidAt ? formatDateTime(order.paidAt, locale) : '—'} />
+              {displayPayments[0]?.paymentId ? (
+                <Row label={t('paymentRef')} value={displayPayments[0].paymentId} />
+              ) : null}
             </dl>
           </Section>
 
-          {displayPayments.length > 0 ? (
-            <Section title={t('payments')}>
-              <div className="divide-y divide-slate-100 text-sm">
-                {displayPayments.map((p) => (
-                  <div key={p.id} className="px-5 py-3">
-                    <div className="flex items-center justify-between">
-                      <StatusBadge status={p.status} />
-                      <span className="tabular-nums text-slate-900">{formatSen(p.amountSen)}</span>
-                    </div>
-                    <div className="mt-1 space-y-0.5 text-xs text-slate-500">
-                      <div>{formatDateTime(p.updatedAt, locale)}</div>
-                      {p.paymentMethod ? <div>{t('via', { method: p.paymentMethod })}</div> : null}
-                      {p.paymentId ? (
-                        // Safe to show: it is the payer's own reference, and
-                        // Finance needs it to reconcile.
-                        <div className="font-mono">{t('ref', { id: p.paymentId })}</div>
-                      ) : null}
-                      {p.failureReason ? <div className="text-red-600">{p.failureReason}</div> : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Section>
-          ) : null}
 
           {!isOwner ? (
             <Section title={t('employee')}>

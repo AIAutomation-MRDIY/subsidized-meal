@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { assertCapability } from '@/lib/session';
 import { skipDuplicates } from '@/lib/db-compat';
 import { audit } from '@/lib/orders';
+import { createCyclePublishedNotifications } from '@/lib/notifications';
 import { ringgitToSen, assertValidSen, formatSen } from '@/lib/money';
 import { Prisma } from '@prisma/client';
 import {
@@ -112,6 +113,15 @@ export async function publishCycle(formData: FormData): Promise<void> {
   revalidatePath('/admin/cycles');
   revalidatePath(`/admin/cycles/${id}`);
   revalidatePath('/menu');
+
+  // Only notify users if ordering is open right now. If the cycle was published
+  // early (orderOpenAt is in the future), skip the notification — users would
+  // see "Menu available" before they can actually order anything.
+  if (orderOpenAt <= now) {
+    createCyclePublishedNotifications(id).catch((err) =>
+      console.error('[publishCycle] notification failed for cycle', id, err),
+    );
+  }
 }
 
 export async function unpublishCycle(formData: FormData): Promise<void> {

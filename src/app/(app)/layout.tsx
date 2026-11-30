@@ -5,13 +5,14 @@ import { getTranslations } from 'next-intl/server';
 
 import { requireUser } from '@/lib/session';
 import { can, ROLE_LABEL } from '@/lib/rbac';
-import { getSiteSettings, DEFAULT_SETTINGS } from '@/lib/settings';
-import { LOSLogo } from '@/components/los-logo';
+import { getSiteSettings } from '@/lib/settings';
 import { MobileNav, SideNav, type NavGroup } from '@/components/nav';
 import { toDateKey } from '@/lib/cycle';
 import { SidebarScroll } from '@/components/sidebar-scroll';
 import { WindowScrollObserver } from '@/components/window-scroll-observer';
 import { UserMenu } from '@/components/user-menu';
+import { Suspense } from 'react';
+import { NotificationBell } from '@/components/notification-bell';
 import { Alert } from '@/components/ui';
 import { logoutAction } from '@/app/login/actions';
 import { SidebarLanguageSwitcher } from '@/components/language-switcher';
@@ -63,14 +64,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     kitchenBadge = newCount > 0;
   }
 
+  const [notifications, unreadCount] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 15,
+      select: { id: true, title: true, body: true, link: true, read: true, createdAt: true },
+    }),
+    prisma.notification.count({ where: { userId: user.id, read: false } }),
+  ]);
+
   const groups: NavGroup[] = [];
 
   if (can(user.role, 'order:place')) {
     groups.push({
       heading: t('order'),
       items: [
+        { href: '/dashboard', label: t('dashboard') },
         { href: '/menu', label: t('nextWeeksMenu') },
-        { href: '/my-meals', label: 'My Meals' },
+        { href: '/my-meals', label: t('myMeals') },
         { href: '/orders', label: t('myOrders') },
       ],
     });
@@ -123,6 +135,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     });
   }
 
+  groups.push({
+    heading: 'Account',
+    items: [{ href: '/profile', label: 'My Profile' }],
+  });
+
   const initials = user.name
     .split(/\s+/)
     .slice(0, 2)
@@ -135,20 +152,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
             <Link href="/" className="flex items-center gap-2">
-              {settings.logoUrl === DEFAULT_SETTINGS.logoUrl ? (
-                <LOSLogo size="sm" showText={false} />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={settings.logoUrl} alt={settings.siteName} className="h-8 w-auto object-contain" />
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={settings.logoUrl} alt={settings.siteName} className="h-8 w-auto object-contain" />
               <span className="font-semibold text-slate-900">{settings.siteName}</span>
             </Link>
 
             <div className="flex items-center gap-3">
+              <Suspense fallback={null}>
+                <NotificationBell
+                  notifications={notifications.map((n) => ({
+                    ...n,
+                    createdAt: n.createdAt.toISOString(),
+                  }))}
+                  unreadCount={unreadCount}
+                />
+              </Suspense>
               <UserMenu
                 name={user.name}
                 roleLabel={ROLE_LABEL[user.role]}
-                department={user.department}
                 initials={initials}
                 canViewOrders={can(user.role, 'order:place')}
                 onLogout={logoutAction}

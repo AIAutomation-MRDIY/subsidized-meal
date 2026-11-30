@@ -23,6 +23,7 @@ import {
   CheckCircleIcon,
   TruckIcon,
   ListBulletIcon,
+  Squares2X2Icon,
 } from '@heroicons/react/24/outline';
 
 import { ScrollFadeRow } from '@/components/scroll-fade-row';
@@ -33,6 +34,7 @@ export type NavGroup = { heading: string; items: NavItem[] };
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 const ROUTE_ICONS: Record<string, IconComponent> = {
+  '/dashboard':              Squares2X2Icon,
   '/menu':                   CalendarDaysIcon,
   '/my-meals':               ClipboardDocumentListIcon,
   '/orders':                 ShoppingBagIcon,

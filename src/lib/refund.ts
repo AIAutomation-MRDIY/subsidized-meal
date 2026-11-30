@@ -32,7 +32,7 @@ export async function queueRefundRequest(
     select: {
       status: true,
       reference: true,
-      user: { select: { name: true, email: true } },
+      user: { select: { id: true, name: true, email: true } },
       cycle: { select: { serviceWeekStart: true } },
     },
   });
@@ -99,7 +99,7 @@ export async function processRefund(
         orderBy: { createdAt: 'desc' },
         take: 1,
       },
-      user: { select: { name: true, email: true } },
+      user: { select: { id: true, name: true, email: true } },
       cycle: { select: { serviceWeekStart: true } },
     },
   });
