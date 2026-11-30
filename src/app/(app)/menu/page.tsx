@@ -120,10 +120,6 @@ export default async function MenuPage({
   );
   const chosenDayKeys = new Set(orderItems.map((item) => toDateKey(item.serviceDate)));
 
-  const allOrderableDaysLocked = days
-    .filter((d) => d._count.items > 0)
-    .every((d) => lockedDayKeys.has(toDateKey(d.serviceDate)));
-
   const lockedItems = orderItems.filter((item) => item.orderStatus !== 'CART');
   const anyLockedAwaitingPayment = lockedItems.some((item) => item.orderStatus === 'AWAITING_PAYMENT');
 
@@ -132,12 +128,8 @@ export default async function MenuPage({
       title={t('title', { range: formatWeekRange(cycle.serviceWeekStart, locale) })}
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
-          {allOrderableDaysLocked ? (
-            anyLockedAwaitingPayment ? (
-              <span className="badge bg-amber-100 text-amber-800">{t('awaitingPayment')}</span>
-            ) : (
-              <span className="badge bg-emerald-100 text-emerald-800">{t('orderPlaced')}</span>
-            )
+          {anyLockedAwaitingPayment ? (
+            <span className="badge bg-amber-100 text-amber-800">{t('awaitingPayment')}</span>
           ) : (
             <>
               <span className="badge bg-emerald-100 text-emerald-800">{t('orderingOpen')}</span>
