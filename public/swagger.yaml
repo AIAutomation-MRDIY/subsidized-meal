@@ -42,6 +42,8 @@ tags:
     description: Standard OpenID Connect / OAuth2 PKCE flow
   - name: Exports
     description: CSV / Excel data exports (Finance, Kitchen, catalogue, personal)
+  - name: Notifications
+    description: In-app notification bell (last 15 notifications + unread count)
   - name: Orders
     description: Order status polling
   - name: Webhooks
@@ -381,6 +383,56 @@ paths:
                   value: { error: "Unknown export" }
                 cycleNotFound:
                   value: { error: "Cycle not found" }
+
+  # ── Notifications ─────────────────────────────────────────────────────────
+  /api/notifications:
+    get:
+      tags: [Notifications]
+      operationId: getNotifications
+      summary: Get notifications for the current user
+      description: |
+        Returns the last 15 notifications for the signed-in user, ordered most
+        recent first, plus the total unread count. Used by the notification bell
+        component, which polls this endpoint every 10 seconds (3 seconds on the
+        order confirmation page).
+
+        Always sets `Cache-Control: no-store`.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Notifications and unread count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications, unreadCount]
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, read, createdAt]
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        body:
+                          type: string
+                          nullable: true
+                        link:
+                          type: string
+                          nullable: true
+                        read:
+                          type: boolean
+                        createdAt:
+                          type: string
+                          format: date-time
+                  unreadCount:
+                    type: integer
+        '401':
+          description: Not signed in
 
   # ── Orders: status polling ────────────────────────────────────────────────
   /api/orders/{reference}/status:

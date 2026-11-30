@@ -245,6 +245,36 @@ The uploaded project already included:
 
 ---
 
+## 31 — Profile page, notification bell, dashboard and menu UX cleanup — 30 Nov 2026
+
+1. **New: user profile page (`/profile`).**
+   Shows account details (name, email, staff ID, department, role, last login). LOCAL auth users can change their password from this page; SSO/LDAP/Joget users see a message directing them to their organisation's directory.
+   *New files: `src/app/(app)/profile/page.tsx`, `src/app/(app)/profile/actions.ts`*
+
+2. **Updated: user menu dropdown — removed department, added My Profile link.**
+   The `department` field is no longer shown under the user's name in the dropdown header; role label is kept. A "My Profile" link has been added to the top of the menu items. "My Profile" also appears in the sidebar nav under an **Account** group for all logged-in users.
+   *Files: `src/components/user-menu.tsx`, `src/app/(app)/layout.tsx`*
+
+3. **New: in-app notification bell.**
+   A bell icon in the header shows unread notification count. Clicking it opens a dropdown of the last 15 notifications with mark-as-read and mark-all-as-read. Notifications are polled every 10 seconds (3 seconds on the order confirmation page to catch the payment webhook promptly).
+   *New files: `src/components/notification-bell.tsx`, `src/app/api/notifications/route.ts`, `src/app/notifications/actions.ts`, `src/lib/notifications.ts`*
+   *Schema: added `Notification` model to `prisma/schema.prisma`*
+
+4. **Notifications fire on order paid and cycle published.**
+   - Order paid: triggered from every payment path — HitPay webhook, Betterpay webhook, Adaptis webhook, and fully-subsidised checkout (which bypasses the gateway).
+   - Cycle published: fires only when ordering opens immediately (`orderOpenAt ≤ now`); future-dated cycles do not fire a notification at publish time.
+   *Files: `src/app/api/webhooks/hitpay/route.ts`, `src/app/api/webhooks/betterpay/route.ts`, `src/app/api/webhooks/adaptis/route.ts`, `src/app/(app)/menu/actions.ts`, `src/app/(app)/admin/cycles/actions.ts`*
+
+5. **Removed: "Order placed" badge from the menu page header.**
+   The badge that showed when all orderable days were locked has been removed. The header now always shows the ordering-open status and cutoff time while ordering is active, regardless of how many days have already been ordered. "Awaiting payment" badge is kept.
+   *Files: `src/app/(app)/menu/page.tsx`*
+
+6. **Simplified: dashboard order status banner.**
+   The "Order placed — RM X" banner on the dashboard has been replaced with a simple "Ordering is open" notice that only appears when the current cycle's ordering window is open. It shows the week range and closing time with an "Order Now" link. No order status or amount is displayed.
+   *Files: `src/app/(app)/dashboard/page.tsx`*
+
+---
+
 ## 30 — RBAC: invoice:manage capability, Finance gets kitchen + audit, Analytics gets audit — 27 Nov 2026
 
 1. **New capability: `invoice:manage`.**
