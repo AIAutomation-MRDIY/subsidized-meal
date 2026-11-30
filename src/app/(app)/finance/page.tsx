@@ -341,9 +341,10 @@ export default async function FinancePage({
     ? { cycleId: selectedCycleId }
     : { cycle: { serviceWeekStart: { gte: window.from, lt: window.to } } };
 
-  // Cycles for the per-cycle export picker
+  // Cycles for the per-cycle export picker — only past/current weeks have payable data
+  const exportCyclesCutoff = new Date(toDateKey(new Date()) + 'T00:00:00.000Z');
   const exportCycles = await prisma.menuCycle.findMany({
-    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] as const } },
+    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] as const }, serviceWeekStart: { lte: exportCyclesCutoff } },
     orderBy: { serviceWeekStart: 'desc' },
     take: 26,
     select: { id: true, serviceWeekStart: true },

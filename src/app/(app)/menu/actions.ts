@@ -9,6 +9,7 @@ import { audit, clearMeal, repriceOrder, selectMeal, setDeliverySite, validateFo
 import { createPaymentRequest } from '@/lib/hitpay';
 import { getEntityCredentials } from '@/lib/entity-config';
 import { formatWeekRange } from '@/lib/cycle';
+import { createOrderPaidNotification } from '@/lib/notifications';
 import type { ActionState } from '@/components/action-form';
 
 export type CheckoutResult = ActionState & {
@@ -83,6 +84,9 @@ export async function checkout(_prev: ActionState, formData: FormData): Promise<
       grossSen: fresh.grossSen,
       subsidySen: fresh.subsidySen,
     });
+    createOrderPaidNotification(fresh.id).catch((err) =>
+      console.error('[checkout] fully-subsidised notification failed for', fresh.reference, err),
+    );
     revalidatePath('/menu');
     revalidatePath('/orders');
     redirect(`/orders/${fresh.reference}?status=confirmed`);

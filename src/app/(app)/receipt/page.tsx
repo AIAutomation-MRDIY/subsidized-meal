@@ -28,9 +28,11 @@ export default async function ReceiptPage({
 
   const activeTab = params.tab === 'employee' ? 'employee' : 'delivery';
 
+  const today = new Date(toDateKey(new Date()) + 'T00:00:00.000Z');
+
   // Cycle picker — same pattern as kitchen/reception pages
   const cycles = await prisma.menuCycle.findMany({
-    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] } },
+    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] }, serviceWeekStart: { lte: today } },
     orderBy: { serviceWeekStart: 'desc' },
     take: 20,
     select: { id: true, serviceWeekStart: true, status: true, orderOpenAt: true, orderCutoffAt: true },
@@ -131,15 +133,17 @@ export default async function ReceiptPage({
         .map((c) => [`${c.deliverySiteId}|${toDateKey(c.serviceDate)}`, c]),
     );
 
-    const totalSiteDays = sheet.length;
-    const confirmedCount = sheet.filter(
+    const visibleSheet = sheet.filter((r) => r.serviceDate <= today);
+
+    const totalSiteDays = visibleSheet.length;
+    const confirmedCount = visibleSheet.filter(
       (r) => confirmedMap.has(`${r.deliverySiteId}|${toDateKey(r.serviceDate)}`),
     ).length;
     const pendingCount = totalSiteDays - confirmedCount;
 
     // Group by site
     const bySite = new Map<string, { siteName: string; rows: typeof sheet }>();
-    for (const row of sheet) {
+    for (const row of visibleSheet) {
       const existing = bySite.get(row.deliverySiteId);
       if (existing) existing.rows.push(row);
       else bySite.set(row.deliverySiteId, { siteName: row.deliverySiteName, rows: [row] });
@@ -156,7 +160,7 @@ export default async function ReceiptPage({
           <Stat label="Pending" value={pendingCount} tone={pendingCount > 0 ? 'warning' : 'default'} />
         </div>
 
-        {sheet.length === 0 ? (
+        {visibleSheet.length === 0 ? (
           <EmptyState title="No paid orders for this week yet" hint="Orders need to be paid before they appear here." />
         ) : (
           <div className="grid gap-6">
@@ -240,6 +244,7 @@ export default async function ReceiptPage({
   const orderItems = await prisma.orderItem.findMany({
     where: {
       order: { cycleId: selected.id, status: 'PAID' },
+      serviceDate: { lte: today },
     },
     select: {
       serviceDate: true,

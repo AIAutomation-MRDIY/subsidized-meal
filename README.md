@@ -515,9 +515,11 @@ src/lib/
 src/app/api-docs/        Swagger UI page — reads public/swagger.yaml; no auth required to view
 
 src/app/(app)/
+  dashboard/             employee: ordering-open banner, upcoming meals, monthly stats
   menu/                  employee: browse and order
   orders/                employee: history, order detail, retry payment
   receipt/               employee + admin: confirm/report meal receipt; admin group popup
+  profile/               all users: view account details, change password (LOCAL auth only)
   kitchen/               production counts per restaurant per day; expanded employee status
   analytics/             demand, participation, popularity — by entity tab
   finance/               spend, subsidy cost, reconciliation, exports
@@ -537,7 +539,11 @@ src/app/api/
   auth/oidc/             OIDC SSO start + callback
   cron/                  scheduled background jobs (refunds, meal confirm, cycle close)
   exports/[type]/        CSV / Excel downloads (finance, kitchen, catalogue, personal orders)
+  notifications/         GET — last 15 notifications + unread count for the current user
   test-email/            dev/testing endpoint — simulates real email events using live DB data
+
+src/lib/
+  notifications.ts       create notifications (order paid, cycle published, admin broadcast)
 ```
 
 ---

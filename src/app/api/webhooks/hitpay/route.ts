@@ -6,6 +6,7 @@ import { getEntityCredentials } from '@/lib/entity-config';
 import { sendEmail } from '@/lib/email';
 import { orderConfirmedEmail } from '@/lib/email-templates';
 import { formatWeekRange } from '@/lib/cycle';
+import { createOrderPaidNotification } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -197,6 +198,12 @@ export async function POST(request: Request) {
       }
     } catch (err) {
       console.error('[webhook] order confirmed email failed for', order.reference, err);
+    }
+
+    try {
+      await createOrderPaidNotification(order.id);
+    } catch (err) {
+      console.error('[webhook] order paid notification failed for', order.reference, err);
     }
   }
 

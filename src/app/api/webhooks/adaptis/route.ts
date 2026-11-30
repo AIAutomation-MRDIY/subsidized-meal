@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { createOrderPaidNotification } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -105,6 +106,9 @@ export async function POST(req: NextRequest) {
         });
       });
       console.log('[adaptis webhook] Order paid:', order.reference);
+      createOrderPaidNotification(order.id).catch((err) =>
+        console.error('[adaptis webhook] notification failed for', order.reference, err),
+      );
     }
   } else {
     // Payment failed

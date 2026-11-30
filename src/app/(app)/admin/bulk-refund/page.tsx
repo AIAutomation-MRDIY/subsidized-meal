@@ -35,8 +35,9 @@ export default async function BulkRefundPage({
   });
   const failedRefundCount = failedRefundOrders.length;
 
+  const today = new Date(toDateKey(new Date()) + 'T00:00:00.000Z');
   const cycles = await prisma.menuCycle.findMany({
-    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] } },
+    where: { status: { in: ['PUBLISHED', 'CLOSED', 'FULFILLED'] }, serviceWeekStart: { lte: today } },
     orderBy: { serviceWeekStart: 'desc' },
     take: 20,
     select: { id: true, serviceWeekStart: true, status: true },

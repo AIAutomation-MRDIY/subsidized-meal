@@ -163,6 +163,7 @@ model User {
   deliveryConfirmations DeliveryConfirmation[] @relation("DeliveryConfirmedBy")
   uploadedInvoices VendorInvoice[] @relation("InvoiceUploadedBy")
   reviewedInvoices VendorInvoice[] @relation("InvoiceReviewedBy")
+  notifications    Notification[]
 
   @@index([role])
   @@index([department])
@@ -553,4 +554,23 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, read])
 }
