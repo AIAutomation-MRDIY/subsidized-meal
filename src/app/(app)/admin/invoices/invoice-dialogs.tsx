@@ -10,6 +10,7 @@ import { uploadInvoice, reviewInvoice, deleteInvoice } from './actions';
 
 type Cycle      = { id: string; serviceWeekStart: Date };
 type Restaurant = { id: string; name: string };
+type Company    = { id: string; name: string; code: string };
 
 type Invoice = {
   id: string;
@@ -30,9 +31,12 @@ type Invoice = {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatWeek(date: Date, locale: string): string {
-  return new Date(date).toLocaleDateString(locale, {
-    day: 'numeric', month: 'short', year: 'numeric',
-  });
+  const start = new Date(date);
+  const end   = new Date(date);
+  end.setUTCDate(end.getUTCDate() + 4); // Mon–Fri
+  const fmt = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const year = end.getUTCFullYear();
+  return `${fmt(start)} - ${fmt(end)} ${year}`;
 }
 
 function senToRm(sen: number): string {
@@ -81,10 +85,12 @@ function FileField({ label = 'Invoice File', hint }: { label?: string; hint?: st
 export function InvoiceUploadDialog({
   cycles,
   restaurants,
+  companies,
   locale,
 }: {
   cycles:      Cycle[];
   restaurants: Restaurant[];
+  companies:   Company[];
   locale:      string;
 }) {
   return (
@@ -127,18 +133,29 @@ export function InvoiceUploadDialog({
             </div>
           </div>
 
+          <div>
+            <label className="label">Entity *</label>
+            <select name="companyId" required className="input">
+              <option value="">Select entity…</option>
+              {companies.map((co) => (
+                <option key={co.id} value={co.id}>{co.name} ({co.code})</option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Invoice Number</label>
+              <label className="label">Invoice Number *</label>
               <input
                 name="invoiceNumber"
+                required
                 className="input"
                 placeholder="e.g. INV-2024-001"
               />
             </div>
             <div>
-              <label className="label">Invoice Date</label>
-              <input type="date" name="invoiceDate" className="input" />
+              <label className="label">Invoice Date *</label>
+              <input type="date" name="invoiceDate" required className="input" />
             </div>
           </div>
 
@@ -160,7 +177,7 @@ export function InvoiceUploadDialog({
             </div>
           </div>
 
-          <FileField />
+          <FileField label="Invoice File *" />
 
           <div>
             <label className="label">Internal Notes</label>

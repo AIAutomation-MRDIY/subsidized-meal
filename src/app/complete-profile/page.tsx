@@ -5,7 +5,6 @@ import { getCurrentUser } from '@/lib/session';
 import { getSiteSettings } from '@/lib/settings';
 import { prisma } from '@/lib/prisma';
 
-import { LOSLogo } from '@/components/los-logo';
 import { CompleteProfileForm } from './complete-profile-form';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +32,8 @@ export default async function CompleteProfilePage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-4">
-          <LOSLogo size="lg" stacked />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={settings.logoUrl} alt={settings.siteName} className="h-16 w-auto object-contain" />
           <div className="text-center">
             <h1 className="text-xl font-semibold text-slate-900">{t('title')}</h1>
             <p className="mt-1 text-sm text-slate-500">{t('subtitle')}</p>

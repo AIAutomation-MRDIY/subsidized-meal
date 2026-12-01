@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { put, del } from '@vercel/blob';
 
@@ -52,8 +53,9 @@ const ALLOWED_TYPES: Record<string, string> = {
 const uploadSchema = z.object({
   restaurantId:  z.string().min(1, 'Restaurant is required.'),
   cycleId:       z.string().min(1, 'Service week is required.'),
-  invoiceNumber: z.string().trim().max(80).optional().or(z.literal('')),
-  invoiceDate:   z.string().optional().or(z.literal('')),
+  companyId:     z.string().min(1, 'Entity is required.'),
+  invoiceNumber: z.string().trim().min(1, 'Invoice number is required.').max(80),
+  invoiceDate:   z.string().min(1, 'Invoice date is required.'),
   amountSen: z
     .string()
     .min(1, 'Amount is required.')
@@ -71,6 +73,7 @@ export async function uploadInvoice(
   const parsed = uploadSchema.safeParse({
     restaurantId:  formData.get('restaurantId'),
     cycleId:       formData.get('cycleId'),
+    companyId:     formData.get('companyId'),
     invoiceNumber: formData.get('invoiceNumber'),
     invoiceDate:   formData.get('invoiceDate'),
     amountSen:     formData.get('amountSen'),
@@ -99,6 +102,9 @@ export async function uploadInvoice(
   let fileName: string | null = null;
 
   const file = formData.get('invoiceFile');
+  if (!(file instanceof File) || file.size === 0)
+    return { error: 'Invoice file is required.' };
+
   if (file instanceof File && file.size > 0) {
     if (file.size > MAX_UPLOAD_BYTES)
       return { error: 'File is too large — please keep it under 10 MB.' };
@@ -115,8 +121,9 @@ export async function uploadInvoice(
     data: {
       restaurantId:  d.restaurantId,
       cycleId:       d.cycleId,
-      invoiceNumber: d.invoiceNumber || null,
-      invoiceDate:   d.invoiceDate ? new Date(d.invoiceDate) : null,
+      companyId:     d.companyId,
+      invoiceNumber: d.invoiceNumber,
+      invoiceDate:   new Date(d.invoiceDate),
       amountSen:     d.amountSen,
       notes:         d.notes || null,
       fileUrl,
@@ -163,14 +170,13 @@ export async function uploadInvoice(
   return { success: `Invoice uploaded for ${restaurant.name}.` };
 }
 
-// ── Review / update status ───────────────────────────────────────────────────
+// ── Edit invoice details (Admin only — no status change) ─────────────────────
 
-const reviewSchema = z.object({
+const editSchema = z.object({
   id:            z.string().min(1),
-  status:        z.enum(['PENDING', 'APPROVED', 'PAID', 'DISPUTED']),
-  reviewNote:    z.string().trim().max(500).optional().or(z.literal('')),
-  invoiceNumber: z.string().trim().max(80).optional().or(z.literal('')),
-  invoiceDate:   z.string().optional().or(z.literal('')),
+  companyId:     z.string().min(1, 'Entity is required.'),
+  invoiceNumber: z.string().trim().min(1, 'Invoice number is required.').max(80),
+  invoiceDate:   z.string().min(1, 'Invoice date is required.'),
   amountSen: z
     .string()
     .min(1, 'Amount is required.')
@@ -179,23 +185,22 @@ const reviewSchema = z.object({
   notes: z.string().trim().max(500).optional().or(z.literal('')),
 });
 
-export async function reviewInvoice(
+export async function editInvoiceDetails(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   const actor = await assertCapability('invoice:manage');
 
-  const parsed = reviewSchema.safeParse(Object.fromEntries(formData));
+  const parsed = editSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
 
   const existing = await prisma.vendorInvoice.findUnique({
     where: { id: d.id },
-    select: { status: true, fileUrl: true, restaurant: { select: { name: true } } },
+    select: { fileUrl: true, restaurant: { select: { name: true } } },
   });
   if (!existing) return { error: 'Invoice not found.' };
 
-  // Optional file replacement — upload new to Blob, delete old if it was a Blob URL
   let fileUrl  = existing.fileUrl;
   let fileName: string | undefined;
 
@@ -216,33 +221,134 @@ export async function reviewInvoice(
   await prisma.vendorInvoice.update({
     where: { id: d.id },
     data: {
-      status:        d.status,
-      reviewNote:    d.reviewNote || null,
-      reviewedById:  actor.id,
-      reviewedAt:    new Date(),
-      invoiceNumber: d.invoiceNumber || null,
-      invoiceDate:   d.invoiceDate ? new Date(d.invoiceDate) : null,
+      companyId:     d.companyId,
+      invoiceNumber: d.invoiceNumber,
+      invoiceDate:   new Date(d.invoiceDate),
       amountSen:     d.amountSen,
       notes:         d.notes || null,
       ...(fileUrl !== existing.fileUrl ? { fileUrl, fileName: fileName ?? null } : {}),
     },
   });
 
-  await audit(actor.id, 'invoice.review', 'VendorInvoice', d.id, {
+  await audit(actor.id, 'invoice.edit', 'VendorInvoice', d.id, {
     restaurantName: existing.restaurant.name,
-    fromStatus:     existing.status,
-    toStatus:       d.status,
   });
 
   revalidatePath('/admin/invoices');
+  revalidatePath(`/admin/invoices/${d.id}`);
   revalidatePath('/finance');
-  return { success: `Invoice updated to ${d.status}.` };
+  return { success: 'Invoice details saved.' };
 }
 
-// ── Delete invoice ───────────────────────────────────────────────────────────
+// ── Approve invoice ──────────────────────────────────────────────────────────
+
+export async function approveInvoice(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const actor = await assertCapability('invoice:manage');
+  const id = String(formData.get('id') ?? '');
+
+  const inv = await prisma.vendorInvoice.findUnique({
+    where: { id },
+    select: { status: true, restaurant: { select: { name: true } } },
+  });
+  if (!inv) return { error: 'Invoice not found.' };
+  if (inv.status === 'PAID') return { error: 'Invoice is already marked as paid.' };
+
+  await prisma.vendorInvoice.update({
+    where: { id },
+    data: { status: 'APPROVED', reviewedById: actor.id, reviewedAt: new Date() },
+  });
+
+  await audit(actor.id, 'invoice.approve', 'VendorInvoice', id, {
+    restaurantName: inv.restaurant.name,
+    fromStatus: inv.status,
+  });
+
+  revalidatePath('/admin/invoices');
+  revalidatePath(`/admin/invoices/${id}`);
+  revalidatePath('/finance');
+  return { success: `Invoice approved for ${inv.restaurant.name}.` };
+}
+
+// ── Dispute invoice ──────────────────────────────────────────────────────────
+
+export async function disputeInvoice(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const actor = await assertCapability('invoice:manage');
+  const id = String(formData.get('id') ?? '');
+  const reviewNote = String(formData.get('reviewNote') ?? '').trim();
+  if (!reviewNote) return { error: 'Please provide a reason for the dispute.' };
+
+  const inv = await prisma.vendorInvoice.findUnique({
+    where: { id },
+    select: { status: true, restaurant: { select: { name: true } } },
+  });
+  if (!inv) return { error: 'Invoice not found.' };
+  if (inv.status === 'PAID') return { error: 'A paid invoice cannot be disputed.' };
+
+  await prisma.vendorInvoice.update({
+    where: { id },
+    data: { status: 'DISPUTED', reviewNote, reviewedById: actor.id, reviewedAt: new Date() },
+  });
+
+  await audit(actor.id, 'invoice.dispute', 'VendorInvoice', id, {
+    restaurantName: inv.restaurant.name,
+    fromStatus: inv.status,
+    reviewNote,
+  });
+
+  revalidatePath('/admin/invoices');
+  revalidatePath(`/admin/invoices/${id}`);
+  revalidatePath('/finance');
+  return { success: `Invoice disputed for ${inv.restaurant.name}.` };
+}
+
+// ── Mark invoice as paid (Finance only) ──────────────────────────────────────
+
+export async function markInvoicePaid(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const actor = await assertCapability('invoice:pay');
+  const id = String(formData.get('id') ?? '');
+  const reviewNote = String(formData.get('reviewNote') ?? '').trim();
+
+  const inv = await prisma.vendorInvoice.findUnique({
+    where: { id },
+    select: { status: true, restaurant: { select: { name: true } } },
+  });
+  if (!inv) return { error: 'Invoice not found.' };
+  if (inv.status !== 'APPROVED') return { error: 'Only approved invoices can be marked as paid.' };
+
+  await prisma.vendorInvoice.update({
+    where: { id },
+    data: {
+      status: 'PAID',
+      reviewNote: reviewNote || null,
+      reviewedById: actor.id,
+      reviewedAt: new Date(),
+    },
+  });
+
+  await audit(actor.id, 'invoice.paid', 'VendorInvoice', id, {
+    restaurantName: inv.restaurant.name,
+    reviewNote,
+  });
+
+  revalidatePath('/admin/invoices');
+  revalidatePath(`/admin/invoices/${id}`);
+  revalidatePath('/finance');
+  return { success: `Invoice marked as paid for ${inv.restaurant.name}.` };
+}
+
+// ── Delete invoice (Admin only) ──────────────────────────────────────────────
 
 export async function deleteInvoice(formData: FormData): Promise<void> {
-  const actor = await assertCapability('catalogue:manage');
+  const actor = await assertCapability('invoice:manage');
   const id = String(formData.get('id') ?? '');
   if (!id) return;
 
@@ -261,4 +367,5 @@ export async function deleteInvoice(formData: FormData): Promise<void> {
 
   revalidatePath('/admin/invoices');
   revalidatePath('/finance');
+  redirect('/admin/invoices');
 }
