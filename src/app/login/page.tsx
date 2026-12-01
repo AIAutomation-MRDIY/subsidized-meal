@@ -6,7 +6,6 @@ import { landingPathFor } from '@/lib/rbac';
 import { isLdapEnabled, isOidcEnabled } from '@/lib/auth';
 import { getSiteSettings } from '@/lib/settings';
 
-import { LOSLogo } from '@/components/los-logo';
 import { LoginForm } from './login-form';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +37,9 @@ export default async function LoginPage({
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-4">
-          <LOSLogo size="lg" stacked />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={settings.logoUrl} alt={settings.siteName} className="h-16 w-auto object-contain" />
+          <p className="text-center text-lg font-bold text-slate-900">{settings.siteName}</p>
           <p className="text-sm text-slate-500">{t('subtitle')}</p>
         </div>
 
