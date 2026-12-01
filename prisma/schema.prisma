@@ -109,9 +109,10 @@ model CompanyInfo {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  users       User[]
-  entity      Entity              @relation(fields: [entityId], references: [code])
-  entitlement CompanyEntitlement?
+  users          User[]
+  entity         Entity              @relation(fields: [entityId], references: [code])
+  entitlement    CompanyEntitlement?
+  vendorInvoices VendorInvoice[]
 }
 
 model CompanyEntitlement {
@@ -457,6 +458,9 @@ model VendorInvoice {
   /// URL/path to the stored invoice file (PDF or image)
   fileUrl        String?
 
+  /// Company/entity this invoice is billed to
+  companyId      String?
+
   uploadedById   String?
   uploadedAt     DateTime      @default(now())
 
@@ -469,6 +473,7 @@ model VendorInvoice {
 
   restaurant     Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   cycle          MenuCycle     @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  company        CompanyInfo?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
   uploadedBy     User?         @relation("InvoiceUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
   reviewedBy     User?         @relation("InvoiceReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 

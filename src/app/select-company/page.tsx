@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { landingPathFor } from '@/lib/rbac';
-import { LOSLogo } from '@/components/los-logo';
+import { getSiteSettings } from '@/lib/settings';
 import { CompanyPicker } from './company-picker';
 
 export const dynamic = 'force-dynamic';
@@ -29,19 +29,23 @@ export default async function SelectCompanyPage() {
     orderBy: { name: 'asc' },
   });
 
-  const items = companies.map((c) => ({
-    id: c.id,
-    code: c.code,
-    name: c.name,
-    entityLabel: c.entity.name,
-    enabled: c.entitlement?.enabled ?? true,
-  }));
+  const [items, settings] = [
+    companies.map((c) => ({
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      entityLabel: c.entity.name,
+      enabled: c.entitlement?.enabled ?? true,
+    })),
+    await getSiteSettings(),
+  ];
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-4">
-          <LOSLogo size="md" stacked />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={settings.logoUrl} alt={settings.siteName} className="h-12 w-auto object-contain" />
           <div className="text-center">
             <h1 className="text-lg font-semibold text-slate-900">Select Your Company</h1>
             <p className="mt-1 text-sm text-slate-500">

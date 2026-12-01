@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
@@ -8,7 +9,7 @@ import { formatWeekRange } from '@/lib/cycle';
 import { getLocale } from 'next-intl/server';
 import { PageHeader, Section, EmptyState, StatusBadge } from '@/components/ui';
 import { Pagination, parsePage } from '@/components/pagination';
-import { InvoiceUploadDialog, InvoiceReviewDialog } from './invoice-dialogs';
+import { InvoiceUploadDialog } from './invoice-dialogs';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,8 +44,8 @@ export default async function AdminInvoicesPage({
 }) {
   const user = await requireUser();
   const canUpload = user.superAdmin || can(user.role, 'catalogue:manage');
-  const canReview = user.superAdmin || can(user.role, 'invoice:manage');
-  if (!canReview) redirect('/forbidden');
+  const canView   = user.superAdmin || can(user.role, 'invoice:manage') || can(user.role, 'invoice:pay');
+  if (!canView) redirect('/forbidden');
 
   const params = await searchParams;
   const locale = await getLocale();
@@ -86,6 +87,12 @@ export default async function AdminInvoicesPage({
     select: { id: true, name: true },
   });
 
+  // Companies for entity dropdown on upload
+  const companies = await prisma.companyInfo.findMany({
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, code: true },
+  });
+
   const where = {
     ...(selectedYear ? { cycle: { serviceWeekStart: { gte: new Date(`${selectedYear}-01-01T00:00:00.000Z`), lt: new Date(`${parseInt(selectedYear, 10) + 1}-01-01T00:00:00.000Z`) } } } : {}),
     ...(selectedCycleId ? { cycleId: selectedCycleId } : {}),
@@ -103,6 +110,7 @@ export default async function AdminInvoicesPage({
       include: {
         restaurant: { select: { id: true, name: true } },
         cycle: { select: { id: true, serviceWeekStart: true } },
+        company: { select: { name: true, code: true } },
         uploadedBy: { select: { name: true } },
         reviewedBy: { select: { name: true } },
       },
@@ -133,7 +141,7 @@ export default async function AdminInvoicesPage({
         title="Vendor Invoices"
         subtitle="Upload and track invoices from restaurants by service week"
         action={canUpload ? (
-          <InvoiceUploadDialog cycles={cycles} restaurants={restaurants} locale={locale} />
+          <InvoiceUploadDialog cycles={cycles} restaurants={restaurants} companies={companies} locale={locale} />
         ) : undefined}
       />
 
@@ -169,7 +177,7 @@ export default async function AdminInvoicesPage({
 
       <Section
         title={`${total} Invoice${total !== 1 ? 's' : ''}`}
-        description="Filter by week, restaurant or status. Click a row to review or update."
+        description="Filter by week, restaurant or status. Click View to open the full invoice."
         action={
           <form method="get" className="flex flex-wrap items-center gap-2">
             <select name="year" defaultValue={selectedYear} className="input !w-24 !py-1 text-xs">
@@ -218,13 +226,11 @@ export default async function AdminInvoicesPage({
                   <tr>
                     <th>Restaurant</th>
                     <th>Service Week</th>
+                    <th>Entity</th>
                     <th>Invoice No.</th>
-                    <th>Invoice Date</th>
                     <th className="num">Amount</th>
                     <th>Status</th>
-                    <th>File</th>
                     <th>Uploaded By</th>
-                    <th>Notes</th>
                     <th />
                   </tr>
                 </thead>
@@ -235,47 +241,28 @@ export default async function AdminInvoicesPage({
                       <td className="whitespace-nowrap text-sm text-slate-600">
                         {formatWeekRange(inv.cycle.serviceWeekStart, locale)}
                       </td>
+                      <td className="text-xs text-slate-600">
+                        {inv.company ? `${inv.company.name}` : '—'}
+                      </td>
                       <td className="font-mono text-xs text-slate-700">
                         {inv.invoiceNumber ?? '—'}
-                      </td>
-                      <td className="text-xs text-slate-600 whitespace-nowrap">
-                        {inv.invoiceDate
-                          ? new Date(inv.invoiceDate).toLocaleDateString(locale)
-                          : '—'}
                       </td>
                       <td className="num font-semibold text-slate-900">{formatSen(inv.amountSen)}</td>
                       <td>
                         <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_CLASS[inv.status] ?? ''}`}>
                           {STATUS_LABEL[inv.status] ?? inv.status}
                         </span>
-                        {inv.reviewNote && (
-                          <div className="mt-0.5 text-xs text-slate-400 max-w-[160px] truncate" title={inv.reviewNote}>
-                            {inv.reviewNote}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        {inv.fileUrl ? (
-                          <a
-                            href={`/api/invoices/${inv.id}/file`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-brand-700 hover:underline"
-                          >
-                            {inv.fileName ?? 'View'}
-                          </a>
-                        ) : (
-                          <span className="text-xs text-slate-400">No file</span>
-                        )}
                       </td>
                       <td className="text-xs text-slate-600">
                         {inv.uploadedBy?.name ?? '—'}
                       </td>
-                      <td className="max-w-[160px] text-xs text-slate-500 truncate" title={inv.notes ?? ''}>
-                        {inv.notes ?? '—'}
-                      </td>
                       <td>
-                        {canReview && <InvoiceReviewDialog invoice={inv} locale={locale} />}
+                        <Link
+                          href={`/admin/invoices/${inv.id}`}
+                          className="text-xs text-brand-700 hover:underline"
+                        >
+                          View
+                        </Link>
                       </td>
                     </tr>
                   ))}

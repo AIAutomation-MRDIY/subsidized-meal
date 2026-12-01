@@ -14,7 +14,8 @@ export const CAPABILITIES = [
   'analytics:view', // demand, participation, popularity dashboards
   'finance:view', // revenue, subsidy cost, payment reconciliation
   'finance:export', // download settlement / payroll files
-  'invoice:manage', // upload and review vendor invoices
+  'invoice:manage', // upload, approve, dispute and delete vendor invoices (Admin)
+  'invoice:pay',    // mark approved invoices as paid (Finance)
   'kitchen:view', // per-restaurant production counts after cutoff
   'settings:manage', // site branding, favicon, support email, maintenance banner
   'delivery:confirm', // reception marks a site's delivery as received, with optional photo proof
@@ -38,7 +39,7 @@ const ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = {
     'audit:view',
   ],
   ANALYTICS: ['analytics:view', 'kitchen:view', 'audit:view', 'order:place'],
-  FINANCE: ['finance:view', 'finance:export', 'invoice:manage', 'kitchen:view', 'analytics:view', 'audit:view', 'order:place'],
+  FINANCE: ['finance:view', 'finance:export', 'invoice:pay', 'kitchen:view', 'analytics:view', 'audit:view', 'order:place'],
   RECEPTION: ['delivery:confirm', 'order:place'],
   USER: ['order:place'],
 };
