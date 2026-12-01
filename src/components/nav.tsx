@@ -24,6 +24,7 @@ import {
   TruckIcon,
   ListBulletIcon,
   Squares2X2Icon,
+  UserCircleIcon,
 } from '@heroicons/react/24/outline';
 
 import { ScrollFadeRow } from '@/components/scroll-fade-row';
@@ -54,6 +55,7 @@ const ROUTE_ICONS: Record<string, IconComponent> = {
   '/kitchen':                ClipboardDocumentCheckIcon,
   '/receipt':                CheckCircleIcon,
   '/reception':              TruckIcon,
+  '/profile':                UserCircleIcon,
 };
 
 function useIsActive() {
