@@ -10,6 +10,7 @@ import { assertCapability } from '@/lib/session';
 import { audit } from '@/lib/orders';
 import { sendEmail } from '@/lib/email';
 import { invoiceUploadedAdminEmail } from '@/lib/email-templates';
+import { createAdminNotification } from '@/lib/notifications';
 import { formatWeekRange } from '@/lib/cycle';
 import type { ActionState } from '@/components/action-form';
 
@@ -164,6 +165,12 @@ export async function uploadInvoice(
   } catch (err) {
     console.error('[invoice] admin alert query failed', err);
   }
+
+  await createAdminNotification(
+    'New invoice uploaded',
+    `${actor.name ?? 'Admin'} uploaded an invoice for ${restaurant.name} (${formatWeekRange(cycle.serviceWeekStart)}).`,
+    `/admin/invoices/${invoice.id}`,
+  );
 
   revalidatePath('/admin/invoices');
   revalidatePath('/finance');
