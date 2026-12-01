@@ -258,7 +258,7 @@ export default async function InvoiceDetailPage({
                 <p className="mb-4 text-sm text-slate-600">
                   Once HOD approval is obtained, mark this invoice as approved so Finance can process payment.
                 </p>
-                <ActionForm action={approveInvoice} submitLabel="Approve Invoice" submitClassName="btn-primary w-full">
+                <ActionForm action={approveInvoice} submitLabel="Approve Invoice">
                   <input type="hidden" name="id" value={inv.id} />
                 </ActionForm>
               </div>
@@ -272,7 +272,7 @@ export default async function InvoiceDetailPage({
                 <p className="mb-4 text-sm text-slate-600">
                   Confirm that payment has been processed for this invoice.
                 </p>
-                <ActionForm action={markInvoicePaid} submitLabel="Mark as Paid" submitClassName="btn-primary w-full">
+                <ActionForm action={markInvoicePaid} submitLabel="Mark as Paid">
                   <input type="hidden" name="id" value={inv.id} />
                   <div className="mb-3">
                     <label className="label" htmlFor="payReviewNote">Payment reference (optional)</label>
