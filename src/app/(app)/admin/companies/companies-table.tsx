@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { Fragment, useState, useTransition } from 'react';
 import { toggleEntitlement, upsertCompany, addEntity, updateEntity } from './actions';
 
 type CompanyRow = {
@@ -183,8 +183,8 @@ export function CompaniesTable({
                   </td>
                 </tr>
               ) : entityRows.map((e) => (
-                <>
-                  <tr key={e.id} className="hover:bg-slate-50/50">
+                <Fragment key={e.id}>
+                  <tr className="hover:bg-slate-50/50">
                     <td className="px-4 py-3 font-mono text-xs text-slate-700">{e.code}</td>
                     <td className="px-4 py-3 font-medium text-slate-900">{e.name}</td>
                     <td className="px-4 py-3">
@@ -248,7 +248,7 @@ export function CompaniesTable({
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

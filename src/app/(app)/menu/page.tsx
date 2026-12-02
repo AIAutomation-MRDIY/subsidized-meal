@@ -184,6 +184,7 @@ export default async function MenuPage({
     restaurantName: item.dish.restaurant.name,
     isHalal: item.dish.restaurant.isHalal,
     description: item.dish.description,
+    imageUrl: item.dish.imageUrl,
     tags: decodeTags(item.dish.tags),
     priceSen: employeePriceFor(item.priceSen, activeDay.serviceDate, rules, user.department),
     remaining: remaining.get(item.id) ?? null,
