@@ -49,7 +49,7 @@ export default async function SelectCompanyPage() {
           <div className="text-center">
             <h1 className="text-lg font-semibold text-slate-900">Select Your Company</h1>
             <p className="mt-1 text-sm text-slate-500">
-              Choose the MR DIY entity you belong to. This determines which account your meal payment goes to.
+              Choose the entity you belong to. This determines which account your meal payment goes to.
             </p>
           </div>
         </div>
