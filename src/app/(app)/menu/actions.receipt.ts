@@ -16,6 +16,7 @@ import { todayInAppTz, toDateKey, zonedToUtc, APP_TIMEZONE } from '@/lib/cycle';
 import { audit } from '@/lib/orders';
 import { sendEmail } from '@/lib/email';
 import { mealNotReceivedAdminEmail } from '@/lib/email-templates';
+import { createAdminNotification } from '@/lib/notifications';
 export type ReceiptResult = { ok: boolean; error?: string };
 
 // ---------------------------------------------------------------------------
@@ -171,6 +172,11 @@ export async function markMealNotReceived(orderItemId: string): Promise<ReceiptR
         ),
       );
 
+      await createAdminNotification(
+        'Meal not received reported',
+        `${user.name} reported not receiving ${detail.dishName} on ${toDateKey(detail.serviceDate)} (order ${detail.order.reference}).`,
+        '/kitchen',
+      );
     }
   } catch (err) {
     console.error('[meal] not received admin query failed', err);

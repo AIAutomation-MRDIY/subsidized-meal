@@ -7,6 +7,8 @@ import { audit } from './orders';
 import { sendEmail } from './email';
 import { refundSuccessEmail, refundQueuedEmail, refundFailedEmployeeEmail, refundFailedAdminEmail } from './email-templates';
 import { formatWeekRange } from './cycle';
+import { createNotification, createAdminNotification } from './notifications';
+import { formatSen } from './money';
 import type { SiteSettings } from './settings';
 
 // ---------------------------------------------------------------------------
@@ -67,6 +69,13 @@ export async function queueRefundRequest(
       console.error('[refund] queue email failed for', order.reference, err),
     );
   }
+
+  await createNotification(
+    order.user.id,
+    'Cancellation requested',
+    `Your order ${order.reference} for ${formatWeekRange(order.cycle.serviceWeekStart)} has been queued for refund.`,
+    `/orders/${order.reference}`,
+  );
 
   return { ok: true };
 }
@@ -177,6 +186,13 @@ export async function processRefund(
       );
     }
 
+    await createNotification(
+      order.user.id,
+      'Refund processed',
+      `Your refund of ${formatSen(payment.amountSen)} for order ${order.reference} has been processed.`,
+      `/orders/${order.reference}`,
+    );
+
     return { ok: true, refundId: refund.id };
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : 'Refund failed.';
@@ -205,6 +221,13 @@ export async function processRefund(
         );
       }
 
+      await createNotification(
+        order.user.id,
+        'Refund failed — contact support',
+        `We were unable to process your refund for order ${order.reference} after ${newAttempts} attempts. Please contact your administrator.`,
+        `/orders/${order.reference}`,
+      );
+
       try {
         const admins = await prisma.user.findMany({
           where: { OR: [{ superAdmin: true }, { role: 'ADMIN' }] },
@@ -227,6 +250,12 @@ export async function processRefund(
       } catch (err) {
         console.error('[refund] admin alert query failed', err);
       }
+
+      await createAdminNotification(
+        'Refund failed — action required',
+        `Refund for order ${order.reference} (${order.user.name}) failed after ${newAttempts} attempts. Please process manually.`,
+        '/admin/bulk-refund',
+      );
     }
 
     return { ok: false, error: errMsg };
