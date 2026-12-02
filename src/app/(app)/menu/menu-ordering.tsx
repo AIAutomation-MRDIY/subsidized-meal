@@ -16,6 +16,7 @@ export type MenuDish = {
   restaurantName: string;
   isHalal: boolean;
   description: string | null;
+  imageUrl: string | null;
   tags: string[];
   /**
    * What this employee pays, after the company contribution. The gross price
@@ -246,6 +247,28 @@ function DishRow({
 
   const body = (
     <>
+      {dish.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={dish.imageUrl}
+          alt={dish.dishName}
+          className="h-14 w-14 shrink-0 rounded-lg object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-300"
+        >
+          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 2v5" />
+            <path d="M11 2v5" />
+            <path d="M14 2v5" />
+            <path d="M8 7a3 3 0 0 0 6 0" />
+            <path d="M11 10v12" />
+          </svg>
+        </span>
+      )}
+
       <span
         aria-hidden
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${chosen ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white'
