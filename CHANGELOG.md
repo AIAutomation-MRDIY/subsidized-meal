@@ -245,6 +245,48 @@ The uploaded project already included:
 
 ---
 
+## 32 — Vendor invoice workflow, notifications coverage, dish images, branding — 3 Dec 2026
+
+1. **Refactored: vendor invoice workflow — Admin approves, Finance pays.**
+   Replaced the single in-list review dialog with a dedicated detail page (`/admin/invoices/[id]`). Dispute action removed — workflow is now: Admin uploads → Admin approves (after offline HOD approval) → Finance marks as paid. Each role sees only the action relevant to them.
+   *New files: `src/app/(app)/admin/invoices/[id]/page.tsx`, `src/app/(app)/admin/invoices/[id]/delete-button.tsx`*
+   *Files: `src/app/(app)/admin/invoices/page.tsx`, `src/app/(app)/admin/invoices/actions.ts`, `src/app/(app)/admin/invoices/invoice-dialogs.tsx`*
+
+2. **New: `invoice:pay` capability for Finance role.**
+   Finance can view the invoice list and detail page, and mark approved invoices as paid. Admin retains `invoice:manage` (upload, approve, edit, delete). Both capabilities are checked on the list and detail pages.
+   *Files: `src/lib/rbac.ts`, `src/app/(app)/layout.tsx`*
+
+3. **New: entity field on vendor invoices.**
+   Added `companyId` (FK → `CompanyInfo`) to `VendorInvoice`. Entity dropdown added to upload dialog and detail edit form (required). Entity column shown in the invoice list table.
+   *Schema: `prisma/schema.prisma` — `companyId` on `VendorInvoice`*
+   *Files: `src/app/(app)/admin/invoices/actions.ts`, `src/app/(app)/admin/invoices/invoice-dialogs.tsx`, `src/app/(app)/admin/invoices/page.tsx`, `src/app/(app)/admin/invoices/[id]/page.tsx`*
+
+4. **Invoice fields now required: invoice number, invoice date, file.**
+   Previously optional — all three are now required at upload and enforced server-side in `uploadSchema`. Invoice number and date are also required when editing.
+
+5. **Upload dialog: service week shows full date range.**
+   Cycle dropdown now shows "28 Dec - 1 Jan 2026" instead of just the start date, matching how weeks are displayed everywhere else in the app.
+   *File: `src/app/(app)/admin/invoices/invoice-dialogs.tsx`*
+
+6. **New: bell notifications for all email-triggered events.**
+   Previously only order confirmation created a bell notification. Now all six events create one:
+   - Employee: refund queued, refund succeeded, refund failed (max attempts)
+   - Admins: refund failed (broadcast), meal not received (broadcast), invoice uploaded (broadcast)
+   *Files: `src/lib/refund.ts`, `src/app/(app)/menu/actions.receipt.ts`, `src/app/(app)/admin/invoices/actions.ts`*
+
+7. **Fixed: branding — all pages now use settings logo and site name.**
+   Removed last hardcoded "MR DIY" string from `select-company/page.tsx` body text. Deleted `src/components/los-logo.tsx` (dead code — no longer imported anywhere). Every logo and site name in the UI now reads from `getSiteSettings()`.
+
+8. **New: dish images shown in the ordering menu.**
+   When a dish has an image uploaded (via the admin catalogue), it is displayed as a 56×56 rounded thumbnail in the ordering row. Dishes without an image show a consistent fork icon placeholder, keeping all rows the same height.
+   *Files: `src/app/(app)/menu/menu-ordering.tsx`, `src/app/(app)/menu/page.tsx`*
+
+9. **Fixed: React key warning in CompaniesTable.**
+   Moved the `key` prop from the inner `<tr>` to the outer `<Fragment>` in the entity rows map.
+   *File: `src/app/(app)/admin/companies/companies-table.tsx`*
+
+---
+
 ## 31 — Profile page, notification bell, dashboard and menu UX cleanup — 30 Nov 2026
 
 1. **New: user profile page (`/profile`).**

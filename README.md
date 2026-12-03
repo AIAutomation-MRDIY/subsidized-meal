@@ -32,9 +32,9 @@ Access is capability-based (`src/lib/rbac.ts`), not role-literal.
 
 | Role              | Landing page   | Can do                                                                                                           |
 | ----------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Administrator** | `/analytics`   | Restaurants, dishes, menus, subsidy rules, users, companies, entities, settings, bulk refund, upload and review vendor invoices, audit log, kitchen counts; also orders their own meals. **Does not have Finance access** — Finance is a separate department. |
+| **Administrator** | `/analytics`   | Restaurants, dishes, menus, subsidy rules, users, companies, entities, settings, bulk refund, upload and approve vendor invoices (after offline HOD approval), audit log, kitchen counts; also orders their own meals. **Does not have Finance payment access** — Finance is a separate department. |
 | **Analytics**     | `/analytics`   | Demand dashboards, participation, top dishes, kitchen counts, audit log; also orders their own meals             |
-| **Finance**       | `/finance`     | Revenue, subsidy cost, per-entity reconciliation, CSV exports, vendor invoice review and approval, kitchen counts, audit log; also orders their own meals |
+| **Finance**       | `/finance`     | Revenue, subsidy cost, per-entity reconciliation, CSV exports, mark approved vendor invoices as paid, kitchen counts, audit log; also orders their own meals |
 | **Reception**     | `/reception`   | Mark deliveries as received at the assigned site (with optional photo proof); also orders their own meals        |
 | **Employee**      | `/menu`        | Browse the open menu and order for next week; self-cancel within the ordering window                             |
 
@@ -236,13 +236,14 @@ For **Gmail**, generate an App Password at myaccount.google.com → Security →
 
 | Template | Recipient | Trigger |
 | --- | --- | --- |
-| Order confirmed | Employee who placed the order | Payment webhook succeeds |
-| Refund request received | Employee whose refund was queued | Self-cancel submitted |
-| Refund processed | Employee whose refund succeeded | Nightly cron successfully refunds |
-| Refund failed (employee) | Employee whose refund exhausted attempts | Refund fails after max attempts |
-| Meal not received | All users with `role = ADMIN` or `superAdmin = true` | Employee reports meal not received |
-| Refund failed (admin) | All users with `role = ADMIN` or `superAdmin = true` | Refund fails after max attempts |
-| Invoice uploaded | All users with `role = ADMIN` or `superAdmin = true` | Admin uploads a vendor invoice |
+| Order confirmed | Employee who placed the order | Payment webhook succeeds | ✅ Bell + email |
+| Refund request received | Employee whose refund was queued | Self-cancel submitted | ✅ Bell + email |
+| Refund processed | Employee whose refund succeeded | Nightly cron successfully refunds | ✅ Bell + email |
+| Refund failed (employee) | Employee whose refund exhausted attempts | Refund fails after max attempts | ✅ Bell + email |
+| Meal not received | All users with `role = ADMIN` or `superAdmin = true` | Employee reports meal not received | ✅ Bell + email |
+| Refund failed (admin) | All users with `role = ADMIN` or `superAdmin = true` | Refund fails after max attempts | ✅ Bell + email |
+| Invoice uploaded | All users with `role = ADMIN` or `superAdmin = true` | Admin uploads a vendor invoice | ✅ Bell + email |
+| Menu published | All active users with completed profiles | Cycle published with ordering open now | ✅ Bell only |
 
 Admin alert emails are broadcast to every admin account in the database, not to a single support address.
 
