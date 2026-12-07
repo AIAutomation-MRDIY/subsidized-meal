@@ -20,7 +20,7 @@ const DEFAULT_PAGE_SIZE = 25;
 export default async function DishesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ restaurant?: string; q?: string; page?: string; pageSize?: string; }>;
+  searchParams: Promise<{ restaurant?: string; q?: string; page?: string; pageSize?: string; sort?: string; dir?: string }>;
 }) {
   await requireCapability('catalogue:manage');
   const params = await searchParams;
@@ -28,6 +28,8 @@ export default async function DishesPage({
   const c = await getTranslations('adminCommon');
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
 
   const restaurants = await getRestaurantsForDropdown();
 
@@ -40,7 +42,14 @@ export default async function DishesPage({
     prisma.dish.count({ where }),
     prisma.dish.findMany({
       where,
-      orderBy: [{ active: 'desc' }, { restaurant: { name: 'asc' } }, { name: 'asc' }],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      orderBy: (sort === 'code'       ? { code: dir }
+              : sort === 'name'       ? { name: dir }
+              : sort === 'restaurant' ? { restaurant: { name: dir } }
+              : sort === 'category'   ? { category: dir }
+              : sort === 'price'      ? { priceSen: dir }
+              : sort === 'status'     ? { active: dir === 'asc' ? 'desc' : 'asc' }
+              : [{ active: 'desc' }, { restaurant: { name: 'asc' } }, { name: 'asc' }]) as any,
       include: { restaurant: { select: { name: true, active: true } } },
       skip: (page - 1) * pageSize,
       take: pageSize,
@@ -49,6 +58,28 @@ export default async function DishesPage({
 
   // tags are a scalar list on Postgres and a delimited string on SQLite
   const rows = dishes.map((d) => ({ ...d, tags: decodeTags(d.tags) }));
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    if (params.restaurant) p.set('restaurant', params.restaurant);
+    if (params.q) p.set('q', params.q);
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -108,13 +139,13 @@ export default async function DishesPage({
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>{t('code')}</th>
+                      <SortTh col="code" label={t('code')} />
                       <th />
-                      <th>{t('dish')}</th>
-                      <th>{t('restaurant')}</th>
-                      <th>{t('category')}</th>
-                      <th className="num">{t('price')}</th>
-                      <th>{c('status')}</th>
+                      <SortTh col="name" label={t('dish')} />
+                      <SortTh col="restaurant" label={t('restaurant')} />
+                      <SortTh col="category" label={t('category')} />
+                      <SortTh col="price" label={t('price')} className="num" />
+                      <SortTh col="status" label={c('status')} />
                       <th />
                     </tr>
                   </thead>
@@ -186,7 +217,7 @@ export default async function DishesPage({
                   page={page}
                   pageSize={pageSize}
                   total={total}
-                  searchParams={{ restaurant: params.restaurant, q: params.q }}
+                  searchParams={{ restaurant: params.restaurant, q: params.q, sort: params.sort, dir: params.dir }}
                 />
               </div>
             )}

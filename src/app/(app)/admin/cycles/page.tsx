@@ -24,7 +24,7 @@ const DEFAULT_PAGE_SIZE = 15;
 export default async function CyclesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; pageSize?: string; }>;
+  searchParams: Promise<{ page?: string; pageSize?: string; sort?: string; dir?: string; status?: string }>;
 }) {
   await requireCapability('menu:plan');
   const params = await searchParams;
@@ -32,11 +32,21 @@ export default async function CyclesPage({
   const locale = await getLocale();
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
+  const selectedStatus = params.status ?? '';
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cycleWhere: any = selectedStatus ? { status: selectedStatus } : {};
 
   const [total, cycles] = await Promise.all([
-    prisma.menuCycle.count(),
+    prisma.menuCycle.count({ where: cycleWhere }),
     prisma.menuCycle.findMany({
-      orderBy: { serviceWeekStart: 'desc' },
+      where: cycleWhere,
+      orderBy: sort === 'week'   ? { serviceWeekStart: dir }
+             : sort === 'cutoff' ? { orderCutoffAt: dir }
+             : sort === 'status' ? { status: dir }
+             : { serviceWeekStart: 'desc' },
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
@@ -60,6 +70,26 @@ export default async function CyclesPage({
   });
   const paidByCycle = new Map(paidTotals.map((t) => [t.cycleId, t]));
 
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
+
   return (
     <>
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
@@ -71,7 +101,23 @@ export default async function CyclesPage({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <Section title={t('cycles')} description={t('cyclesDescription')}>
+        <Section
+          title={t('cycles')}
+          description={t('cyclesDescription')}
+          action={
+            <form method="get" className="flex gap-2">
+              <select name="status" defaultValue={selectedStatus} className="input !w-36 !py-1 text-xs">
+                <option value="">All statuses</option>
+                <option value="DRAFT">Draft</option>
+                <option value="PUBLISHED">Published</option>
+                <option value="CLOSED">Closed</option>
+                <option value="FULFILLED">Fulfilled</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+            </form>
+          }
+        >
           {cycles.length === 0 ? (
             <EmptyState title={t('noCyclesYet')} hint={t('noCyclesHint')} />
           ) : (
@@ -79,13 +125,13 @@ export default async function CyclesPage({
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{t('serviceWeek')}</th>
-                    <th className="!text-center">{t('status')}</th>
+                    <SortTh col="week" label={t('serviceWeek')} />
+                    <SortTh col="status" label={t('status')} className="!text-center" />
                     <th className="num">{t('dishes')}</th>
                     <th className="num">{t('paidOrders')}</th>
                     <th className="num">{t('staffPays')}</th>
                     <th className="num">{t('companyPays')}</th>
-                    <th>{t('cutoff')}</th>
+                    <SortTh col="cutoff" label={t('cutoff')} />
                     <th />
                   </tr>
                 </thead>
@@ -126,7 +172,7 @@ export default async function CyclesPage({
                 </tbody>
               </table>
 
-              <Pagination basePath="/admin/cycles" page={page} pageSize={pageSize} total={total} />
+              <Pagination basePath="/admin/cycles" page={page} pageSize={pageSize} total={total} searchParams={{ sort: params.sort, dir: params.dir, status: params.status }} />
             </div>
           )}
         </Section>

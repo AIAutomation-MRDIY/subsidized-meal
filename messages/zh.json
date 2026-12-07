@@ -48,7 +48,7 @@
     "daysSelected": "已选择 {count} 天",
     "youPay": "应付金额",
     "receiptEmail": "用于付款收据的邮箱",
-    "receiptEmailPlaceholder": "name@example.com",
+    "receiptEmailPlaceholder": "yourname@example.com",
     "receiptEmailHint": "您没有登记邮箱,我们需要一个邮箱来发送此次付款的收据。",
     "enterValidReceiptEmail": "请输入有效邮箱以接收付款收据。",
     "deliverTo": "配送至",
@@ -127,7 +127,10 @@
     "refundPending": "您的取消请求已记录。退款正在处理中，将在几个工作日内到账。",
     "refundFailed": "退款经过 7 次尝试后仍未成功。请联系管理员团队手动处理您的退款。",
     "refundedReason": "原因：{reason}",
-    "refunded": "此订单已取消并已发起退款。"
+    "refunded": "此订单已取消并已发起退款。",
+    "waitingForPayment": "等待付款中…",
+    "checkingPayment": "正在检查付款状态…",
+    "openManually": "手动打开付款页面"
   },
   "bulkRefund": {
     "title": "批量退款",
@@ -327,7 +330,7 @@
     "dishName": "菜品名称",
     "priceRm": "价格（令吉）",
     "tagsLabel": "标签（以逗号分隔）",
-    "tagsPlaceholder": "halal, spicy",
+    "tagsPlaceholder": "清真, 辛辣",
     "description": "描述",
     "imageUrl": "图片链接"
   },

@@ -35,6 +35,8 @@ type SearchParams = {
   cycle?: string;
   restaurant?: string;
   status?: string;
+  sort?: string;
+  dir?: string;
 };
 
 export default async function AdminInvoicesPage({
@@ -55,6 +57,8 @@ export default async function AdminInvoicesPage({
   const selectedCycleId = params.cycle ?? '';
   const selectedRestaurantId = params.restaurant ?? '';
   const selectedStatus = params.status ?? '';
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
 
   // Distinct years from cycles for the year filter
   const allCycleYears = await prisma.menuCycle.findMany({
@@ -104,7 +108,14 @@ export default async function AdminInvoicesPage({
     prisma.vendorInvoice.count({ where }),
     prisma.vendorInvoice.findMany({
       where,
-      orderBy: [{ cycle: { serviceWeekStart: 'desc' } }, { restaurant: { name: 'asc' } }],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      orderBy: (sort === 'restaurant' ? { restaurant: { name: dir } }
+              : sort === 'week'       ? { cycle: { serviceWeekStart: dir } }
+              : sort === 'invoiceNo'  ? { invoiceNumber: dir }
+              : sort === 'amount'     ? { amountSen: dir }
+              : sort === 'status'     ? { status: dir }
+              : sort === 'uploadedBy' ? { uploadedBy: { name: dir } }
+              : [{ cycle: { serviceWeekStart: 'desc' } }, { restaurant: { name: 'asc' } }]) as any,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       include: {
@@ -133,7 +144,33 @@ export default async function AdminInvoicesPage({
     ...(selectedCycleId ? { cycle: selectedCycleId } : {}),
     ...(selectedRestaurantId ? { restaurant: selectedRestaurantId } : {}),
     ...(selectedStatus ? { status: selectedStatus } : {}),
+    ...(params.sort ? { sort: params.sort } : {}),
+    ...(params.dir ? { dir: params.dir } : {}),
   };
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    if (selectedYear) p.set('year', selectedYear);
+    if (selectedCycleId) p.set('cycle', selectedCycleId);
+    if (selectedRestaurantId) p.set('restaurant', selectedRestaurantId);
+    if (selectedStatus) p.set('status', selectedStatus);
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -224,13 +261,13 @@ export default async function AdminInvoicesPage({
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Restaurant</th>
-                    <th>Service Week</th>
+                    <SortTh col="restaurant" label="Restaurant" />
+                    <SortTh col="week" label="Service Week" />
                     <th>Entity</th>
-                    <th>Invoice No.</th>
-                    <th className="num">Amount</th>
-                    <th>Status</th>
-                    <th>Uploaded By</th>
+                    <SortTh col="invoiceNo" label="Invoice No." />
+                    <SortTh col="amount" label="Amount" className="num" />
+                    <SortTh col="status" label="Status" />
+                    <SortTh col="uploadedBy" label="Uploaded By" />
                     <th />
                   </tr>
                 </thead>

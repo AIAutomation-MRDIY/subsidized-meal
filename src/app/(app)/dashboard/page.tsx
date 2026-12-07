@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { formatSen } from '@/lib/money';
 import { todayInAppTz, toDateKey, formatDate, formatWeekRange, formatDateTime, cyclePhase } from '@/lib/cycle';
-import { PageHeader, Section, Stat, EmptyState, StatusBadge } from '@/components/ui';
+import { PageHeader, Section, EmptyState, StatusBadge } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +57,13 @@ export default async function DashboardPage({
       },
       orderBy: { serviceDate: 'asc' },
       take: 5,
-      select: { id: true, dishName: true, restaurantName: true, serviceDate: true },
+      select: {
+        id: true,
+        dishName: true,
+        restaurantName: true,
+        serviceDate: true,
+        menuItem: { select: { dish: { select: { imageUrl: true } } } },
+      },
     }),
 
     prisma.order.findMany({
@@ -79,7 +85,6 @@ export default async function DashboardPage({
         paidAt: { gte: monthStart, lt: monthEnd },
       },
       select: {
-        netSen: true,
         items: { select: { dishName: true, restaurantName: true, quantity: true } },
       },
     }),
@@ -88,11 +93,6 @@ export default async function DashboardPage({
   const phase = activeCycle ? cyclePhase(activeCycle) : null;
 
   const totalOrders = monthOrders.length;
-  const totalAmount = monthOrders.reduce((s, o) => s + o.netSen, 0);
-  const totalMeals = monthOrders.reduce(
-    (s, o) => s + o.items.reduce((si, i) => si + i.quantity, 0),
-    0,
-  );
 
   const restaurantMap = new Map<string, number>();
   const dishMap = new Map<string, number>();
@@ -150,13 +150,6 @@ export default async function DashboardPage({
         </div>
       ) : null}
 
-      {/* ── Monthly summary stats ──────────────────────────────────────────── */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Stat label={t('orders')} value={totalOrders} hint={monthLabel} />
-        <Stat label={t('amountPaid')} value={formatSen(totalAmount)} hint={monthLabel} />
-        <Stat label={t('meals')} value={totalMeals} hint={monthLabel} />
-      </div>
-
       {/* ── Upcoming meals + Recent orders ────────────────────────────────── */}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Section title="Upcoming Meals" action={<Link href="/my-meals" className="text-xs text-brand-600 hover:underline">View All</Link>}>
@@ -164,17 +157,37 @@ export default async function DashboardPage({
             <p className="px-5 py-4 text-sm text-slate-500">No upcoming meals scheduled.</p>
           ) : (
             <div className="divide-y divide-slate-100">
-              {upcomingItems.map((item) => (
-                <div key={item.id} className="flex items-start justify-between gap-4 px-5 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">{item.dishName}</p>
-                    <p className="truncate text-xs text-slate-500">{item.restaurantName}</p>
+              {upcomingItems.map((item) => {
+                const imageUrl = item.menuItem?.dish?.imageUrl;
+                return (
+                  <div key={item.id} className="flex items-center gap-3 px-5 py-3">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                      />
+                    ) : (
+                      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-300">
+                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M8 2v5" />
+                          <path d="M11 2v5" />
+                          <path d="M14 2v5" />
+                          <path d="M8 7a3 3 0 0 0 6 0" />
+                          <path d="M11 10v12" />
+                        </svg>
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-900">{item.dishName}</p>
+                      <p className="truncate text-xs text-slate-500">{item.restaurantName}</p>
+                    </div>
+                    <span className="shrink-0 text-xs text-slate-500">
+                      {formatDate(item.serviceDate, 'full', locale)}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-xs text-slate-500">
-                    {formatDate(item.serviceDate, 'full', locale)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Section>

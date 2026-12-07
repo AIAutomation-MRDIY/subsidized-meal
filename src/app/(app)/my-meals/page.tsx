@@ -1,24 +1,49 @@
-import type React from 'react';
 import { getLocale } from 'next-intl/server';
 
 import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
+import { containsInsensitive } from '@/lib/db-compat';
 import { autoConfirmPastMeals, isCutoffPassed } from '@/lib/meal-receipt';
 import { getSiteSettings, formatCutoffHour } from '@/lib/settings';
 import { todayInAppTz, toDateKey, addDays, formatDate, formatDateTime, formatWeekRange } from '@/lib/cycle';
 import { PageHeader, Section, EmptyState } from '@/components/ui';
 import { MealReceiptButton } from '@/components/meal-receipt-button';
+import { MealsTable } from './meals-table';
+import type { MealRow } from './meals-table';
 
 export const dynamic = 'force-dynamic';
+
+const STATUS_OPTIONS = [
+  { value: '1', label: 'Upcoming' },
+  { value: '2', label: 'Confirmed' },
+  { value: '3', label: 'Auto' },
+  { value: '4', label: 'Pending' },
+  { value: '5', label: 'Missing' },
+];
+
+function computeItemStatus(item: {
+  serviceDate: Date;
+  receivedAt: Date | null;
+  receivedBySystem: boolean;
+  notReceivedAt: Date | null;
+}, todayKey: string): number {
+  if (item.notReceivedAt !== null) return 5;
+  if (item.receivedAt) return item.receivedBySystem ? 3 : 2;
+  if (toDateKey(item.serviceDate) < todayKey) return 4;
+  return 1;
+}
 
 export default async function MyMealsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string }>;
+  searchParams: Promise<{ week?: string; restaurant?: string; status?: string }>;
 }) {
   const user = await requireCapability('order:place');
   const locale = await getLocale();
-  const { week: selectedWeek } = await searchParams;
+  const params = await searchParams;
+  const selectedWeek = params.week ?? '';
+  const selectedRestaurant = params.restaurant ?? '';
+  const selectedStatus = params.status ?? '';
 
   await autoConfirmPastMeals(user.id);
 
@@ -27,18 +52,10 @@ export default async function MyMealsPage({
   const tomorrow = addDays(today, 1);
   const tomorrowKey = toDateKey(tomorrow);
 
-  // Fetch all available service weeks for the filter dropdown
-  const availableWeeks = await prisma.menuCycle.findMany({
-    where: {
-      orders: { some: { userId: user.id, status: 'PAID' } },
-    },
-    select: { serviceWeekStart: true },
-    orderBy: { serviceWeekStart: 'desc' },
-  });
-
   const selectedWeekDate = selectedWeek ? new Date(selectedWeek + 'T00:00:00.000Z') : null;
-  const weekFilter = selectedWeekDate
-    ? { cycle: { serviceWeekStart: selectedWeekDate } }
+  const weekFilter = selectedWeekDate ? { cycle: { serviceWeekStart: selectedWeekDate } } : {};
+  const restaurantFilter = selectedRestaurant
+    ? { restaurantName: containsInsensitive(selectedRestaurant) }
     : {};
 
   const commonSelect = {
@@ -58,58 +75,68 @@ export default async function MyMealsPage({
     },
   };
 
-  const [settings, todayItems, allOtherItems] = await Promise.all([
+  const [settings, availableWeeks, userRestaurants, todayItems, allOtherItems] = await Promise.all([
     getSiteSettings(),
-    // Today's meals — use a date range (gte today, lt tomorrow) to avoid
-    // exact datetime mismatch issues with how Prisma stores dates
+    prisma.menuCycle.findMany({
+      where: { orders: { some: { userId: user.id, status: 'PAID' } } },
+      select: { serviceWeekStart: true },
+      orderBy: { serviceWeekStart: 'desc' },
+    }),
+    prisma.orderItem.findMany({
+      where: { order: { userId: user.id, status: 'PAID' } },
+      select: { restaurantName: true },
+      distinct: ['restaurantName'],
+      orderBy: { restaurantName: 'asc' },
+    }),
     prisma.orderItem.findMany({
       where: {
         serviceDate: new Date(todayKey + 'T00:00:00.000Z'),
+        ...restaurantFilter,
         order: { userId: user.id, status: 'PAID' },
       },
       select: commonSelect,
       orderBy: { dishName: 'asc' },
     }),
-    // All other meals (past and future) — filtered by week if selected
     prisma.orderItem.findMany({
       where: {
         OR: [
           { serviceDate: { lt: new Date(todayKey + 'T00:00:00.000Z') } },
           { serviceDate: { gte: new Date(tomorrowKey + 'T00:00:00.000Z') } },
         ],
-        order: {
-          userId: user.id,
-          status: 'PAID',
-          ...weekFilter,
-        },
+        ...restaurantFilter,
+        order: { userId: user.id, status: 'PAID', ...weekFilter },
       },
       select: commonSelect,
       orderBy: { serviceDate: 'desc' },
-      take: 100,
+      take: 200,
     }),
   ]);
+
+  const statusNum = selectedStatus ? parseInt(selectedStatus, 10) : null;
+  const filteredOtherItems = statusNum !== null
+    ? allOtherItems.filter(item => computeItemStatus(item, todayKey) === statusNum)
+    : allOtherItems;
 
   const cutoffPassed = await isCutoffPassed(todayKey);
   const cutoffLabel = formatCutoffHour(settings.mealReceiptCutoffHour);
 
-  // Group all other items by service week
+  // Group by week
   const byWeek = new Map<string, typeof allOtherItems>();
-  for (const item of allOtherItems) {
+  for (const item of filteredOtherItems) {
     const weekKey = toDateKey(item.order.cycle.serviceWeekStart);
     const bucket = byWeek.get(weekKey);
     if (bucket) bucket.push(item);
     else byWeek.set(weekKey, [item]);
   }
 
-  // Sort weeks — upcoming first (asc), then past (desc)
   const sortedWeeks = [...byWeek.entries()].sort(([a], [b]) => {
     const aDate = new Date(a + 'T00:00:00.000Z');
     const bDate = new Date(b + 'T00:00:00.000Z');
     const aFuture = aDate >= tomorrow;
     const bFuture = bDate >= tomorrow;
-    if (aFuture && bFuture) return aDate.getTime() - bDate.getTime(); // upcoming: asc
-    if (!aFuture && !bFuture) return bDate.getTime() - aDate.getTime(); // past: desc
-    return aFuture ? -1 : 1; // upcoming before past
+    if (aFuture && bFuture) return aDate.getTime() - bDate.getTime();
+    if (!aFuture && !bFuture) return bDate.getTime() - aDate.getTime();
+    return aFuture ? -1 : 1;
   });
 
   return (
@@ -119,32 +146,46 @@ export default async function MyMealsPage({
         subtitle="Confirm you received your meal. Your upcoming and past meals are shown below."
       />
 
-      {/* ── Week filter ───────────────────────────────────────────────── */}
+      {/* ── Filters ───────────────────────────────────────────────────── */}
       {availableWeeks.length > 0 && (
-        <div className="mb-6 flex items-center gap-3">
-          <label htmlFor="week-filter" className="text-sm text-slate-500 whitespace-nowrap">
-            Service Week
-          </label>
-          <form method="get" className="flex items-center gap-2">
-            <select
-              id="week-filter"
-              name="week"
-              defaultValue={selectedWeek ?? ''}
-              className="input !py-1 text-sm"
-            >
-              <option value="">All weeks</option>
-              {availableWeeks.map((c) => {
-                const key = toDateKey(c.serviceWeekStart);
-                return (
-                  <option key={key} value={key}>
-                    {formatWeekRange(c.serviceWeekStart, locale)}
-                  </option>
-                );
-              })}
-            </select>
-            <button type="submit" className="btn-secondary btn-sm">
-              Filter
-            </button>
+        <div className="mb-6">
+          <form method="get" className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-slate-400">Service Week</span>
+              <select name="week" defaultValue={selectedWeek} className="input !py-1 text-sm">
+                <option value="">All weeks</option>
+                {availableWeeks.map((c) => {
+                  const key = toDateKey(c.serviceWeekStart);
+                  return <option key={key} value={key}>{formatWeekRange(c.serviceWeekStart, locale)}</option>;
+                })}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-slate-400">Status</span>
+              <select name="status" defaultValue={selectedStatus} className="input !py-1 text-sm">
+                <option value="">All statuses</option>
+                {STATUS_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+            {userRestaurants.length > 1 && (
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-slate-400">Restaurant</span>
+                <select name="restaurant" defaultValue={selectedRestaurant} className="input !py-1 text-sm">
+                  <option value="">All restaurants</option>
+                  {userRestaurants.map(({ restaurantName }) => (
+                    <option key={restaurantName} value={restaurantName}>{restaurantName}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+              {(selectedWeek || selectedStatus || selectedRestaurant) && (
+                <a href="/my-meals" className="text-xs text-slate-400 hover:text-slate-600 underline">Clear</a>
+              )}
+            </div>
           </form>
         </div>
       )}
@@ -153,9 +194,7 @@ export default async function MyMealsPage({
       {todayItems.length === 0 ? (
         <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-5 py-8 text-center">
           <p className="text-sm font-medium text-slate-700">No paid meals for today</p>
-          <p className="mt-1 text-xs text-slate-400">
-            {formatDate(today, 'full', locale)}
-          </p>
+          <p className="mt-1 text-xs text-slate-400">{formatDate(today, 'full', locale)}</p>
         </div>
       ) : (
         <section className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
@@ -199,18 +238,16 @@ export default async function MyMealsPage({
           </ul>
 
           {todayItems.some((i) => i.receivedAt === null) && (
-            <p className="mt-3 text-xs text-slate-400">
-              Auto-confirm runs at {cutoffLabel}.
-            </p>
+            <p className="mt-3 text-xs text-slate-400">Auto-confirm runs at {cutoffLabel}.</p>
           )}
         </section>
       )}
 
-      {/* ── All other meals (upcoming + past) in one unified table per week ── */}
+      {/* ── All other meals grouped by week ───────────────────────────── */}
       {sortedWeeks.length === 0 ? (
         <EmptyState
-          title={selectedWeek ? 'No meals for this week' : 'No meals found'}
-          hint={selectedWeek ? 'Try selecting a different week or clear the filter.' : 'Your meal history will appear here.'}
+          title={selectedWeek || selectedStatus || selectedRestaurant ? 'No meals match your filters' : 'No meals found'}
+          hint={selectedWeek || selectedStatus || selectedRestaurant ? 'Try adjusting or clearing your filters.' : 'Your meal history will appear here.'}
         />
       ) : (
         <div className="grid gap-6">
@@ -222,64 +259,22 @@ export default async function MyMealsPage({
               ? `${items.length} meal${items.length !== 1 ? 's' : ''} upcoming`
               : `${confirmedCount} of ${items.length} confirmed`;
 
+            const rows: MealRow[] = items.map((item) => ({
+              id: item.id,
+              dishName: item.dishName,
+              restaurantName: item.restaurantName,
+              serviceDate: item.serviceDate.toISOString(),
+              submittedAt: item.order.submittedAt?.toISOString() ?? null,
+              paidAt: item.order.paidAt?.toISOString() ?? null,
+              receivedAt: item.receivedAt?.toISOString() ?? null,
+              receivedBySystem: item.receivedBySystem,
+              hasNotReceived: item.notReceivedAt !== null,
+              serviceDateKey: toDateKey(item.serviceDate),
+            }));
+
             return (
-              <Section
-                key={weekKey}
-                title={formatWeekRange(weekStart, locale)}
-                description={description}
-              >
-                <div className="overflow-x-auto">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Meal Date</th>
-                        <th>Dish</th>
-                        <th>Restaurant</th>
-                        <th>Order Date</th>
-                        <th>Payment Date</th>
-                        <th>Status</th>
-                        <th>Receive Confirmation Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((item) => {
-                        const dateKey = toDateKey(item.serviceDate);
-                        const isPast = dateKey < todayKey;
-                        let statusBadge: React.ReactNode;
-                        if (item.notReceivedAt) {
-                          statusBadge = <span className="badge bg-red-100 text-red-700">Not Received</span>;
-                        } else if (item.receivedAt) {
-                          statusBadge = item.receivedBySystem
-                            ? <span className="badge bg-slate-100 text-slate-600">Auto-confirmed</span>
-                            : <span className="badge bg-emerald-100 text-emerald-800">Confirmed</span>;
-                        } else if (isPast) {
-                          statusBadge = <span className="badge bg-amber-100 text-amber-700">Not Confirmed</span>;
-                        } else {
-                          statusBadge = <span className="badge bg-blue-100 text-blue-800">Upcoming</span>;
-                        }
-                        return (
-                        <tr key={item.id}>
-                          <td className="whitespace-nowrap text-slate-700">
-                            {formatDate(item.serviceDate, 'long', locale)}
-                          </td>
-                          <td className="font-medium text-slate-900">{item.dishName}</td>
-                          <td className="text-slate-600">{item.restaurantName}</td>
-                          <td className="text-xs text-slate-500 whitespace-nowrap">
-                            {item.order.submittedAt ? formatDateTime(item.order.submittedAt, locale) : '—'}
-                          </td>
-                          <td className="text-xs text-slate-500 whitespace-nowrap">
-                            {item.order.paidAt ? formatDateTime(item.order.paidAt, locale) : '—'}
-                          </td>
-                          <td>{statusBadge}</td>
-                          <td className="text-xs text-slate-500 whitespace-nowrap">
-                            {item.receivedAt ? formatDateTime(item.receivedAt, locale) : '—'}
-                          </td>
-                        </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+              <Section key={weekKey} title={formatWeekRange(weekStart, locale)} description={description}>
+                <MealsTable rows={rows} todayKey={todayKey} locale={locale} />
               </Section>
             );
           })}

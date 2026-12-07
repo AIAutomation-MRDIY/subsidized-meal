@@ -125,6 +125,8 @@ type SearchParams = {
   from?: string;
   to?: string;
   q?: string;
+  sort?: string;
+  dir?: string;
 };
 
 export default async function AuditLogPage({
@@ -144,6 +146,8 @@ export default async function AuditLogPage({
 
   const category = params.category ?? '';
   const q = params.q?.trim() ?? '';
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
 
   // Build where clause
   const actionPrefixes = category ? categoryToActions(category) : [];
@@ -178,7 +182,10 @@ export default async function AuditLogPage({
     prisma.auditLog.count({ where }),
     prisma.auditLog.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      orderBy: (sort === 'when'  ? { createdAt: dir }
+              : sort === 'actor' ? { actor: { name: dir } }
+              : { createdAt: 'desc' }) as any,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       include: {
@@ -193,6 +200,8 @@ export default async function AuditLogPage({
     ...(params.from ? { from: params.from } : {}),
     ...(params.to ? { to: params.to } : {}),
     ...(q ? { q } : {}),
+    ...(params.sort ? { sort: params.sort } : {}),
+    ...(params.dir ? { dir: params.dir } : {}),
   };
 
   const exportHref = `/api/exports/audit?${new URLSearchParams({
@@ -200,6 +209,30 @@ export default async function AuditLogPage({
     from: fromDate.toISOString().slice(0, 10),
     to: toDate.toISOString().slice(0, 10),
   }).toString()}`;
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    if (category) p.set('category', category);
+    if (params.from) p.set('from', params.from);
+    if (params.to) p.set('to', params.to);
+    if (q) p.set('q', q);
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -213,53 +246,6 @@ export default async function AuditLogPage({
         }
       />
 
-      {/* ── Filters ─────────────────────────────────────────────────────── */}
-      <form method="get" className="mb-6 flex flex-wrap items-center gap-3">
-        <div>
-          <label className="label">Category</label>
-          <select name="category" defaultValue={category} className="input !w-44 !py-1.5 text-sm">
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c.label} value={c.label}>{c.label}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label">From</label>
-          <input
-            type="date"
-            name="from"
-            defaultValue={params.from ?? fromDate.toISOString().slice(0, 10)}
-            className="input !py-1.5 text-sm"
-          />
-        </div>
-        <div>
-          <label className="label">To</label>
-          <input
-            type="date"
-            name="to"
-            defaultValue={params.to ?? toDate.toISOString().slice(0, 10)}
-            className="input !py-1.5 text-sm"
-          />
-        </div>
-        <div className="flex-1 min-w-[160px]">
-          <label className="label">Search</label>
-          <input
-            type="text"
-            name="q"
-            defaultValue={q}
-            placeholder="Name, staff ID or entity ID…"
-            className="input !py-1.5 text-sm w-full"
-          />
-        </div>
-        <button type="submit" className="btn-primary btn-sm">Filter</button>
-        {Object.keys(filterParams).length > 0 && (
-          <a href="/admin/audit" className="text-xs text-slate-400 hover:text-slate-600 self-center">
-            Clear
-          </a>
-        )}
-      </form>
-
       {/* ── Log table ───────────────────────────────────────────────────── */}
       <Section
         title={`${total.toLocaleString()} event${total === 1 ? '' : 's'}`}
@@ -267,6 +253,23 @@ export default async function AuditLogPage({
           category
             ? `Filtered to ${category} events between ${fromDate.toLocaleDateString()} – ${toDate.toLocaleDateString()}`
             : `All events between ${fromDate.toLocaleDateString()} – ${toDate.toLocaleDateString()}`
+        }
+        action={
+          <form method="get" className="flex flex-wrap items-center gap-2">
+            <select name="category" defaultValue={category} className="input !w-36 !py-1 text-xs">
+              <option value="">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.label} value={c.label}>{c.label}</option>
+              ))}
+            </select>
+            <input type="date" name="from" defaultValue={params.from ?? fromDate.toISOString().slice(0, 10)} className="input !w-36 !py-1 text-xs" />
+            <input type="date" name="to" defaultValue={params.to ?? toDate.toISOString().slice(0, 10)} className="input !w-36 !py-1 text-xs" />
+            <input type="text" name="q" defaultValue={q} placeholder="Name or staff ID…" className="input !w-36 !py-1 text-xs" />
+            <button type="submit" className="btn-secondary btn-sm">Filter</button>
+            {Object.keys(filterParams).length > 0 && (
+              <a href="/admin/audit" className="text-xs text-slate-400 hover:text-slate-600 underline">Clear</a>
+            )}
+          </form>
         }
       >
         {logs.length === 0 ? (
@@ -277,8 +280,8 @@ export default async function AuditLogPage({
               <table className="table">
                 <thead>
                   <tr>
-                    <th>When</th>
-                    <th>Actor</th>
+                    <SortTh col="when" label="When" />
+                    <SortTh col="actor" label="Actor" />
                     <th>Category</th>
                     <th>Event</th>
                     <th>Reference</th>

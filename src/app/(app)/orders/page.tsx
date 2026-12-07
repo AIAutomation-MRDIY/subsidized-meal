@@ -6,7 +6,7 @@ import { requireCapability } from '@/lib/session';
 import { can } from '@/lib/rbac';
 import { formatSen } from '@/lib/money';
 import { formatWeekRange, formatDateTime, todayInAppTz, toDateKey } from '@/lib/cycle';
-import { PageHeader, Section, EmptyState, StatusBadge, Stat } from '@/components/ui';
+import { PageHeader, Section, EmptyState, StatusBadge } from '@/components/ui';
 import { Pagination, parsePage, parsePageSize } from '@/components/pagination';
 import { dismissRefundBanner } from './actions';
 
@@ -17,7 +17,7 @@ const DEFAULT_PAGE_SIZE = 25;
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; pageSize?: string; week?: string }>;
+  searchParams: Promise<{ page?: string; pageSize?: string; week?: string; status?: string; sort?: string; dir?: string }>;
 }) {
   const user = await requireCapability('order:place');
   const params = await searchParams;
@@ -26,18 +26,20 @@ export default async function OrdersPage({
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const selectedWeek = params.week;
+  const selectedStatus = params.status ?? '';
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
 
   const selectedWeekDate = selectedWeek ? new Date(selectedWeek + 'T00:00:00.000Z') : null;
 
   const where = {
     userId: user.id,
-    status: { not: 'CART' as const },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    status: (selectedStatus ? selectedStatus : { not: 'CART' }) as any,
     ...(selectedWeekDate
       ? { cycle: { serviceWeekStart: selectedWeekDate } }
       : {}),
   };
-
-  const allTimeWhere = { userId: user.id, status: { not: 'CART' as const } };
 
   const availableWeeks = await prisma.menuCycle.findMany({
     where: {
@@ -47,15 +49,17 @@ export default async function OrdersPage({
     orderBy: { serviceWeekStart: 'desc' },
   });
 
-  const [total, allPaid, orders, unseenRefunds] = await Promise.all([
+  const [total, orders, unseenRefunds] = await Promise.all([
     prisma.order.count({ where }),
     prisma.order.findMany({
-      where: { ...allTimeWhere, status: 'PAID' },
-      select: { netSen: true, subsidySen: true },
-    }),
-    prisma.order.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      orderBy: (sort === 'week'   ? { cycle: { serviceWeekStart: dir } }
+              : sort === 'meals'  ? { items: { _count: dir } }
+              : sort === 'netSen' ? { netSen: dir }
+              : sort === 'status' ? { status: dir }
+              : sort === 'placed' ? { submittedAt: dir }
+              : { createdAt: 'desc' }) as any,
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
@@ -70,10 +74,30 @@ export default async function OrdersPage({
     }),
   ]);
 
-  const spent = allPaid.reduce((s, o) => s + o.netSen, 0);
   const showSubsidy = can(user.role, 'finance:view');
-  const saved = allPaid.reduce((s, o) => s + o.subsidySen, 0);
   const currentMonth = todayInAppTz().toISOString().slice(0, 7);
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    if (selectedWeek) p.set('week', selectedWeek);
+    if (selectedStatus) p.set('status', selectedStatus);
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -111,29 +135,14 @@ export default async function OrdersPage({
         }
       />
 
-      <div className={`mb-6 grid gap-4 ${showSubsidy ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-        <Stat label={t('ordersPlaced')} value={allPaid.length} />
-        <Stat label={t('youHavePaid')} value={formatSen(spent)} />
-        {showSubsidy ? (
-          <Stat label={t('companyCovered')} value={formatSen(saved)} tone="positive" />
-        ) : null}
-      </div>
 
       <Section
         title={t('history')}
         action={
           <div className="flex flex-wrap items-center gap-3">
-            {availableWeeks.length > 0 && (
-              <form method="get" className="flex items-center gap-2">
-                <label htmlFor="week-filter" className="text-xs text-slate-500 whitespace-nowrap">
-                  Service Week
-                </label>
-                <select
-                  id="week-filter"
-                  name="week"
-                  defaultValue={selectedWeek ?? ''}
-                  className="input !py-1 text-xs"
-                >
+            <form method="get" className="flex items-center gap-2">
+              {availableWeeks.length > 0 && (
+                <select name="week" defaultValue={selectedWeek ?? ''} className="input !py-1 text-xs">
                   <option value="">All weeks</option>
                   {availableWeeks.map((c) => {
                     const key = toDateKey(c.serviceWeekStart);
@@ -144,11 +153,22 @@ export default async function OrdersPage({
                     );
                   })}
                 </select>
-                <button type="submit" className="btn-secondary btn-sm">
-                  Filter
-                </button>
-              </form>
-            )}
+              )}
+              <select name="status" defaultValue={selectedStatus} className="input !w-36 !py-1 text-xs">
+                <option value="">All statuses</option>
+                <option value="PAID">Paid</option>
+                <option value="AWAITING_PAYMENT">Awaiting Payment</option>
+                <option value="PENDING">Pending</option>
+                <option value="CANCELLED">Cancelled</option>
+                <option value="REFUNDED">Refunded</option>
+                <option value="REFUND_PENDING">Refund Pending</option>
+                <option value="REFUND_FAILED">Refund Failed</option>
+              </select>
+              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+              {(selectedWeek || selectedStatus) && (
+                <a href="/orders" className="text-xs text-slate-400 hover:text-slate-600 underline">Clear</a>
+              )}
+            </form>
             <form method="get" action="/api/exports/my-orders" className="flex items-center gap-2">
               <label htmlFor="export-month" className="text-xs text-slate-500">
                 {t('exportMonthLabel')}
@@ -172,7 +192,7 @@ export default async function OrdersPage({
         {orders.length === 0 ? (
           <EmptyState
             title={t('noOrdersYet')}
-            hint={selectedWeek ? 'Try selecting a different week or clear the filter.' : t('noOrdersHint')}
+            hint={selectedWeek || selectedStatus ? 'Try adjusting or clearing your filters.' : t('noOrdersHint')}
             action={
               <Link href="/menu" className="btn-primary">
                 {t('browseMenu')}
@@ -185,13 +205,13 @@ export default async function OrdersPage({
               <thead>
                 <tr>
                   <th>{t('reference')}</th>
-                  <th>{t('serviceWeek')}</th>
-                  <th className="text-center">{t('meals')}</th>
+                  <SortTh col="week" label={t('serviceWeek')} />
+                  <SortTh col="meals" label={t('meals')} className="text-center" />
                   {showSubsidy ? <th className="num">{t('foodTotal')}</th> : null}
                   {showSubsidy ? <th className="num">{t('subsidy')}</th> : null}
-                  <th className="num">{t('youPaid')}</th>
-                  <th>{t('status')}</th>
-                  <th>{t('placed')}</th>
+                  <SortTh col="netSen" label={t('youPaid')} className="num" />
+                  <SortTh col="status" label={t('status')} />
+                  <SortTh col="placed" label={t('placed')} />
                   <th />
                 </tr>
               </thead>
@@ -225,7 +245,7 @@ export default async function OrdersPage({
                 ))}
               </tbody>
             </table>
-            <Pagination basePath="/orders" page={page} pageSize={pageSize} total={total} />
+            <Pagination basePath="/orders" page={page} pageSize={pageSize} total={total} searchParams={{ week: selectedWeek, status: params.status, sort: params.sort, dir: params.dir }} />
           </div>
         )}
       </Section>
