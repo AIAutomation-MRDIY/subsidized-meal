@@ -1,12 +1,13 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { describeRule } from '@/lib/subsidy';
 import { formatDate, toDateKey } from '@/lib/cycle';
 import { PageHeader, Section, EmptyState, Alert } from '@/components/ui';
 import { InlineSubmit } from '@/components/action-form';
 import { Pagination, parsePage, parsePageSize } from '@/components/pagination';
-import { getSubsidyRulesPage, getDepartments } from '@/lib/cache';
+import { getDepartments } from '@/lib/cache';
 
 import { deleteSubsidyRule, toggleSubsidyRule } from './actions';
 import { AddRuleButton, EditRuleDialog } from './rule-form';
@@ -18,7 +19,7 @@ const DEFAULT_PAGE_SIZE = 25;
 export default async function SubsidiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; pageSize?: string; }>;
+  searchParams: Promise<{ page?: string; pageSize?: string; sort?: string; dir?: string; status?: string }>;
 }) {
   await requireCapability('subsidy:manage');
   const params = await searchParams;
@@ -27,6 +28,7 @@ export default async function SubsidiesPage({
   const locale = await getLocale();
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const selectedStatus = params.status ?? '';
 
   const TYPE_LABEL = {
     PERCENTAGE: t('typePercentage'),
@@ -34,10 +36,51 @@ export default async function SubsidiesPage({
     FIXED_PER_DAY: t('typeDailyCap'),
   } as const;
 
-  // Total and active counts span *all* rules, not just the current page.
-  const { total, activeCount, rules } = await getSubsidyRulesPage(page, pageSize);
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rulesOrderBy: any =
+    sort === 'name'     ? { name: dir }
+  : sort === 'type'     ? { type: dir }
+  : sort === 'priority' ? { priority: dir }
+  : sort === 'status'   ? { active: dir === 'asc' ? 'desc' : 'asc' }
+  : [{ active: 'desc' }, { priority: 'desc' }, { name: 'asc' }];
+
+  const statusWhere = selectedStatus === 'active' ? { active: true } : selectedStatus === 'inactive' ? { active: false } : {};
+
+  const [total, activeCount, rules] = await Promise.all([
+    prisma.subsidyRule.count({ where: statusWhere }),
+    prisma.subsidyRule.count({ where: { active: true } }),
+    prisma.subsidyRule.findMany({
+      where: statusWhere,
+      orderBy: rulesOrderBy,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
 
   const departments = await getDepartments();
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -49,7 +92,20 @@ export default async function SubsidiesPage({
         </div>
       ) : null}
 
-      <Section title={t('rules')} description={t('activeOfTotal', { active: activeCount, total })}>
+      <Section
+        title={t('rules')}
+        description={t('activeOfTotal', { active: activeCount, total })}
+        action={
+          <form method="get" className="flex gap-2">
+            <select name="status" defaultValue={selectedStatus} className="input !w-32 !py-1 text-xs">
+              <option value="">All statuses</option>
+              <option value="active">{c('active')}</option>
+              <option value="inactive">{c('inactive')}</option>
+            </select>
+            <button type="submit" className="btn-secondary btn-sm">Filter</button>
+          </form>
+        }
+      >
           {rules.length === 0 ? (
           <EmptyState
             title={t('noRules')}
@@ -61,13 +117,13 @@ export default async function SubsidiesPage({
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{t('rule')}</th>
-                    <th>{t('type')}</th>
+                    <SortTh col="name" label={t('rule')} />
+                    <SortTh col="type" label={t('type')} />
                     <th>{t('benefit')}</th>
                     <th>{t('appliesTo')}</th>
-                    <th className="num">{t('priority')}</th>
+                    <SortTh col="priority" label={t('priority')} className="num" />
                     <th>{t('window')}</th>
-                    <th>{c('status')}</th>
+                    <SortTh col="status" label={c('status')} />
                     <th />
                   </tr>
                 </thead>
@@ -133,7 +189,7 @@ export default async function SubsidiesPage({
                 </tbody>
               </table>
 
-              <Pagination basePath="/admin/subsidies" page={page} pageSize={pageSize} total={total} />
+              <Pagination basePath="/admin/subsidies" page={page} pageSize={pageSize} total={total} searchParams={{ sort: params.sort, dir: params.dir, status: params.status }} />
             </div>
           )}
         </Section>

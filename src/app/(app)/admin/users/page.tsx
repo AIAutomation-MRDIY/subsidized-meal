@@ -37,7 +37,7 @@ const DEFAULT_PAGE_SIZE = 25;
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string; page?: string; pageSize?: string }>;
+  searchParams: Promise<{ q?: string; role?: string; page?: string; pageSize?: string; sort?: string; dir?: string }>;
 }) {
   const me = await requireCapability('users:manage');
   const params = await searchParams;
@@ -45,6 +45,8 @@ export default async function UsersPage({
   const locale = await getLocale();
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
 
   const where = {
     role: params.role && params.role !== 'all' ? (params.role as never) : undefined,
@@ -62,7 +64,13 @@ export default async function UsersPage({
     prisma.user.count({ where }),
     prisma.user.findMany({
       where,
-      orderBy: [{ active: 'desc' }, { role: 'asc' }, { name: 'asc' }],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      orderBy: (sort === 'name'     ? { name: dir }
+              : sort === 'staffId'  ? { staffId: dir }
+              : sort === 'dept'     ? { department: dir }
+              : sort === 'role'     ? { role: dir }
+              : sort === 'lastSeen' ? { lastLoginAt: dir }
+              : [{ active: 'desc' }, { role: 'asc' }, { name: 'asc' }]) as any,
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
@@ -83,6 +91,28 @@ export default async function UsersPage({
       select: { id: true, name: true },
     }),
   ]);
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    if (params.q) p.set('q', params.q);
+    if (params.role) p.set('role', params.role);
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -128,15 +158,15 @@ export default async function UsersPage({
             <table className="table">
               <thead>
                 <tr>
-                  <th>{t('name')}</th>
-                  <th>{t('staffId')}</th>
-                  <th>{t('department')}</th>
+                  <SortTh col="name" label={t('name')} />
+                  <SortTh col="staffId" label={t('staffId')} />
+                  <SortTh col="dept" label={t('department')} />
                   <th>{t('phone')}</th>
                   <th>{t('defaultDeliverySite')}</th>
-                  <th>{t('role')}</th>
+                  <SortTh col="role" label={t('role')} />
                   <th>Company</th>
                   <th>{t('signIn')}</th>
-                  <th>{t('lastSeen')}</th>
+                  <SortTh col="lastSeen" label={t('lastSeen')} />
                   <th />
                 </tr>
               </thead>
@@ -241,7 +271,7 @@ export default async function UsersPage({
               page={page}
               pageSize={pageSize}
               total={total}
-              searchParams={{ q: params.q, role: params.role }}
+              searchParams={{ q: params.q, role: params.role, sort: params.sort, dir: params.dir }}
             />
           </div>
         )}

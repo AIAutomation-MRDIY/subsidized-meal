@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 
+import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { PageHeader, Section, EmptyState } from '@/components/ui';
 import { InlineSubmit } from '@/components/action-form';
 import { Pagination, parsePage, parsePageSize } from '@/components/pagination';
-import { getDeliverySitesPage } from '@/lib/cache';
 
 import { deleteDeliverySite, toggleDeliverySiteActive } from './actions';
 import { AddDeliverySiteButton, EditDeliverySiteDialog } from './site-form';
@@ -16,7 +16,7 @@ const DEFAULT_PAGE_SIZE = 25;
 export default async function DeliverySitesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; pageSize?: string; }>;
+  searchParams: Promise<{ page?: string; pageSize?: string; sort?: string; dir?: string }>;
 }) {
   await requireCapability('catalogue:manage');
   const params = await searchParams;
@@ -25,7 +25,45 @@ export default async function DeliverySitesPage({
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
 
-  const { total, sites } = await getDeliverySitesPage(page, pageSize);
+  const sort = params.sort ?? '';
+  const dir: 'asc' | 'desc' = params.dir === 'desc' ? 'desc' : 'asc';
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sitesOrderBy: any =
+    sort === 'name'   ? { name: dir }
+  : sort === 'orders' ? { orders: { _count: dir } }
+  : sort === 'status' ? { active: dir === 'asc' ? 'desc' : 'asc' }
+  : [{ active: 'desc' }, { name: 'asc' }];
+
+  const [total, sites] = await Promise.all([
+    prisma.deliverySite.count(),
+    prisma.deliverySite.findMany({
+      orderBy: sitesOrderBy,
+      include: { _count: { select: { orders: true } } },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
+
+  function colHref(col: string) {
+    const p = new URLSearchParams();
+    p.set('sort', col);
+    p.set('dir', sort === col && dir === 'asc' ? 'desc' : 'asc');
+    return `?${p.toString()}`;
+  }
+  function SortTh({ col, label, className }: { col: string; label: string; className?: string }) {
+    const active = sort === col;
+    return (
+      <th className={className}>
+        <a href={colHref(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors whitespace-nowrap ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (dir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </a>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -43,9 +81,9 @@ export default async function DeliverySitesPage({
             <table className="table">
               <thead>
                 <tr>
-                  <th>{c('name')}</th>
-                  <th className="num">{t('orders')}</th>
-                  <th>{c('status')}</th>
+                  <SortTh col="name" label={c('name')} />
+                  <SortTh col="orders" label={t('orders')} className="num" />
+                  <SortTh col="status" label={c('status')} />
                   <th />
                 </tr>
               </thead>
@@ -85,7 +123,7 @@ export default async function DeliverySitesPage({
               </tbody>
             </table>
 
-            <Pagination basePath="/admin/delivery-sites" page={page} pageSize={pageSize} total={total} />
+            <Pagination basePath="/admin/delivery-sites" page={page} pageSize={pageSize} total={total} searchParams={{ sort: params.sort, dir: params.dir }} />
           </div>
         )}
       </Section>

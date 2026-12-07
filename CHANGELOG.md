@@ -245,6 +245,49 @@ The uploaded project already included:
 
 ---
 
+## 33 — Sortable tables, unified filters, dashboard cleanup — 7 Dec 2026
+
+1. **Sortable column headers across all tables.**
+   Every admin and user-facing table (My Orders, My Meals, Users, Restaurants, Dishes, Weekly Menus, Delivery Sites, Subsidies, Invoices, Audit Log, Companies) now has clickable ↑ ↓ ↕ sort headers. Clicking a header sorts ascending; clicking again sorts descending. Admin tables sort server-side via URL params; My Meals sorts client-side per section.
+   *Files: `orders/page.tsx`, `my-meals/meals-table.tsx`, `admin/users/page.tsx`, `admin/restaurants/page.tsx`, `admin/dishes/page.tsx`, `admin/cycles/page.tsx`, `admin/delivery-sites/page.tsx`, `admin/subsidies/page.tsx`, `admin/invoices/page.tsx`, `admin/audit/page.tsx`, `admin/companies/companies-table.tsx`*
+
+2. **My Meals: page-level filters (status + restaurant) beside service week.**
+   Removed the per-week status badge filter from inside the table; replaced it with a page-level filter bar containing Service Week, Status, and (when the user has orders at multiple restaurants) Restaurant dropdowns. Filtering is server-side via URL params. Status values: Upcoming / Confirmed / Auto-confirmed / Pending / Not received. Labels appear above each dropdown for clarity.
+   *Files: `my-meals/page.tsx`, `my-meals/meals-table.tsx`*
+
+3. **My Orders: status filter + stat tile removal.**
+   Added a status filter (Paid, Awaiting Payment, Pending, Cancelled, Refunded, Refund Pending, Refund Failed) to the order history filter bar beside the existing service week picker. Removed the "Orders Placed" and "You Have Paid" stat tiles from the page.
+   *Files: `orders/page.tsx`*
+
+4. **Admin → Restaurants: search + status filter.**
+   Added a free-text search box (matches name, code, cuisine, contact name) and an Active / Inactive status filter to the Restaurants section header.
+   *Files: `admin/restaurants/page.tsx`*
+
+5. **Admin → Weekly Menus: status filter.**
+   Added a Draft / Published / Closed / Fulfilled / Cancelled status filter to the Cycles section header.
+   *Files: `admin/cycles/page.tsx`*
+
+6. **Admin → Subsidies: status filter.**
+   Added an Active / Inactive status filter to the Subsidy Rules section header.
+   *Files: `admin/subsidies/page.tsx`*
+
+7. **Admin → Audit Log: filter moved into section header; standardised style.**
+   Moved the filter form from a standalone bar above the Section into the Section's `action` prop, matching every other admin table. Removed field labels; set explicit widths so all inputs fit in one row. Changed the submit button from `btn-primary` to `btn-secondary` to match other admin filters.
+   *Files: `admin/audit/page.tsx`*
+
+8. **Filter UI standardisation.**
+   All admin table filters now use the same compact no-label style: `text-xs` inputs/selects with `!py-1`, `btn-secondary btn-sm` submit button, all inside the Section `action` prop. Previously the audit log filter used a different style and lived outside the section.
+
+9. **My Overview dashboard: stat tile removal + dish image in Upcoming Meals.**
+   Removed the Orders, Amount Paid, and Meals stat tiles from the overview page. Added a dish image thumbnail (or food icon fallback) to each row in the Upcoming Meals section.
+   *Files: `dashboard/page.tsx`*
+
+10. **Translation fixes.**
+    Added 3 missing translation keys to `ms.json` and `zh.json` (orderDetail namespace). Fixed 2 untranslated placeholders in `zh.json` (receipt email notice, dish tags label).
+    *Files: `messages/ms.json`, `messages/zh.json`*
+
+---
+
 ## 32 — Vendor invoice workflow, notifications coverage, dish images, branding — 3 Dec 2026
 
 1. **Refactored: vendor invoice workflow — Admin approves, Finance pays.**

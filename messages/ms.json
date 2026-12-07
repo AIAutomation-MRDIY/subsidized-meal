@@ -127,7 +127,10 @@
     "refundPending": "Pembatalan anda telah direkodkan. Bayaran balik anda sedang diproses dan akan muncul dalam beberapa hari bekerja.",
     "refundFailed": "Bayaran balik anda tidak dapat diproses selepas 7 percubaan. Sila hubungi pasukan admin untuk mengatur bayaran balik secara manual.",
     "refundedReason": "Sebab: {reason}",
-    "refunded": "Pesanan ini telah dibatalkan dan bayaran balik telah dikeluarkan."
+    "refunded": "Pesanan ini telah dibatalkan dan bayaran balik telah dikeluarkan.",
+    "waitingForPayment": "Menunggu pembayaran…",
+    "checkingPayment": "Menyemak status pembayaran…",
+    "openManually": "Buka Halaman Pembayaran Secara Manual"
   },
   "bulkRefund": {
     "title": "Bayaran Balik Pukal",

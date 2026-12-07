@@ -31,6 +31,66 @@ export function CompaniesTable({
   entityRows: EntityRow[];
 }) {
   const [, startTransition] = useTransition();
+
+  // Sort state for entities table
+  const [entitySort, setEntitySort] = useState<'code' | 'name' | 'companies'>('name');
+  const [entityDir, setEntityDir] = useState<'asc' | 'desc'>('asc');
+
+  // Sort state for companies table
+  const [companySort, setCompanySort] = useState<'code' | 'name' | 'entity' | 'status'>('name');
+  const [companyDir, setCompanyDir] = useState<'asc' | 'desc'>('asc');
+
+  function handleEntitySort(col: typeof entitySort) {
+    if (entitySort === col) setEntityDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setEntitySort(col); setEntityDir('asc'); }
+  }
+  function handleCompanySort(col: typeof companySort) {
+    if (companySort === col) setCompanyDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setCompanySort(col); setCompanyDir('asc'); }
+  }
+
+  const sortedEntities = [...entityRows].sort((a, b) => {
+    const m = entityDir === 'asc' ? 1 : -1;
+    if (entitySort === 'code')      return m * a.code.localeCompare(b.code);
+    if (entitySort === 'companies') return m * (a.companyCount - b.companyCount);
+    return m * a.name.localeCompare(b.name);
+  });
+
+  const sortedCompanies = [...companyRows].sort((a, b) => {
+    const m = companyDir === 'asc' ? 1 : -1;
+    if (companySort === 'code')   return m * a.code.localeCompare(b.code);
+    if (companySort === 'entity') return m * a.entityName.localeCompare(b.entityName);
+    if (companySort === 'status') return m * (Number(b.enabled) - Number(a.enabled));
+    return m * a.name.localeCompare(b.name);
+  });
+
+  function EntityTh({ col, label }: { col: typeof entitySort; label: string }) {
+    const active = entitySort === col;
+    return (
+      <th className="px-4 py-3">
+        <button onClick={() => handleEntitySort(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors ${active ? 'text-brand-600 font-semibold' : ''}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (entityDir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </button>
+      </th>
+    );
+  }
+  function CompanyTh({ col, label }: { col: typeof companySort; label: string }) {
+    const active = companySort === col;
+    return (
+      <th className="px-4 py-3">
+        <button onClick={() => handleCompanySort(col)} className={`inline-flex items-center gap-0.5 hover:text-brand-600 transition-colors ${active ? 'text-brand-600 font-semibold' : ''}`}>
+          {label}
+          <span className={`text-xs ${active ? 'text-brand-500' : 'text-slate-300'}`}>
+            {active ? (companyDir === 'asc' ? ' ↑' : ' ↓') : ' ↕'}
+          </span>
+        </button>
+      </th>
+    );
+  }
+
   const [showCompanyForm, setShowCompanyForm] = useState(false);
   const [showEntityForm, setShowEntityForm] = useState(false);
   const [editingEntityId, setEditingEntityId] = useState<string | null>(null);
@@ -168,21 +228,21 @@ export function CompaniesTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Name</th>
+                <EntityTh col="code" label="Code" />
+                <EntityTh col="name" label="Name" />
                 <th className="px-4 py-3">HitPay Credentials</th>
-                <th className="px-4 py-3">Companies</th>
+                <EntityTh col="companies" label="Companies" />
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {entityRows.length === 0 ? (
+              {sortedEntities.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
                     No entities yet. Add one above.
                   </td>
                 </tr>
-              ) : entityRows.map((e) => (
+              ) : sortedEntities.map((e) => (
                 <Fragment key={e.id}>
                   <tr className="hover:bg-slate-50/50">
                     <td className="px-4 py-3 font-mono text-xs text-slate-700">{e.code}</td>
@@ -326,22 +386,22 @@ export function CompaniesTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Company Name</th>
-                <th className="px-4 py-3">Entity</th>
+                <CompanyTh col="code" label="Code" />
+                <CompanyTh col="name" label="Company Name" />
+                <CompanyTh col="entity" label="Entity" />
                 <th className="px-4 py-3">Bank Account</th>
-                <th className="px-4 py-3">Entitlement</th>
+                <CompanyTh col="status" label="Entitlement" />
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {companyRows.length === 0 ? (
+              {sortedCompanies.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
                     No companies yet. Add one above.
                   </td>
                 </tr>
-              ) : companyRows.map((row) => (
+              ) : sortedCompanies.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-50/50">
                   <td className="px-4 py-3 font-mono text-xs text-slate-700">{row.code}</td>
                   <td className="px-4 py-3 font-medium text-slate-900">{row.name}</td>
