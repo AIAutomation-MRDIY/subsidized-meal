@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
           id: true,
           requestId: true,
           status: true,
+          provider: true,
         },
       },
     },
@@ -48,7 +49,27 @@ export async function POST(req: NextRequest) {
 
   const payment = order.payments[0];
   if (!payment?.requestId) {
-    return NextResponse.json({ error: 'No HitPay payment request found for this order' }, { status: 404 });
+    return NextResponse.json({ error: 'No payment request found for this order' }, { status: 404 });
+  }
+
+  const isBetterpay = payment.provider?.startsWith('betterpay');
+
+  if (isBetterpay) {
+    // BetterPay has no status query API — verification must be done via their portal.
+    // We can still manually mark as paid if the admin confirms.
+    await prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'payment.manual_verify',
+        entityType: 'Order',
+        entityId: order.id,
+        metadata: { reference, provider: payment.provider, requestId: payment.requestId },
+      },
+    });
+    return NextResponse.json({
+      success: false,
+      message: `This order was paid via BetterPay (invoice: ${payment.requestId}). BetterPay does not provide a status query API — verify payment in the BetterPay merchant portal, then use the manual confirm button if payment is confirmed.`,
+    });
   }
 
   // Call HitPay API to get the real payment status
@@ -58,7 +79,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to reach HitPay API. Try again later.' }, { status: 502 });
   }
 
-  // Audit log regardless of outcome — using correct AuditLog schema fields
   await prisma.auditLog.create({
     data: {
       actorId: user.id,
@@ -73,15 +93,11 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // If HitPay confirms completed — update order to PAID
   if (hitpayStatus.status === 'completed') {
     await prisma.$transaction(async (tx) => {
       await tx.order.update({
         where: { id: order.id },
-        data: {
-          status: 'PAID',
-          paidAt: order.paidAt ?? new Date(),
-        },
+        data: { status: 'PAID', paidAt: order.paidAt ?? new Date() },
       });
       await tx.payment.update({
         where: { id: payment.id },
@@ -96,7 +112,6 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // Not yet completed — return HitPay status for admin to see
   return NextResponse.json({
     success: false,
     message: `Payment not confirmed by HitPay. Current HitPay status: ${hitpayStatus.status}`,

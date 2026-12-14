@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
@@ -18,13 +18,6 @@ import {
 import { DeleteInvoiceButton } from './delete-button';
 
 export const dynamic = 'force-dynamic';
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING:  'Pending review',
-  APPROVED: 'Approved',
-  PAID:     'Paid',
-  DISPUTED: 'Disputed',
-};
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:  'bg-amber-100 text-amber-800',
@@ -46,6 +39,14 @@ export default async function InvoiceDetailPage({
   if (!canManage && !canPay) redirect('/forbidden');
 
   const locale = await getLocale();
+  const t = await getTranslations('invoicesAdmin');
+
+  const STATUS_LABEL: Record<string, string> = {
+    PENDING:  t('statusPendingReview'),
+    APPROVED: t('statusApproved'),
+    PAID:     t('statusPaid'),
+    DISPUTED: t('statusDisputed'),
+  };
 
   const [inv, companies] = await Promise.all([
     prisma.vendorInvoice.findUnique({
@@ -71,7 +72,7 @@ export default async function InvoiceDetailPage({
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-slate-500">
-        <Link href="/admin/invoices" className="hover:text-slate-700">Vendor Invoices</Link>
+        <Link href="/admin/invoices" className="hover:text-slate-700">{t('breadcrumb')}</Link>
         <span>/</span>
         <span className="text-slate-900">{inv.restaurant.name}</span>
       </div>
@@ -95,30 +96,30 @@ export default async function InvoiceDetailPage({
 
         {/* Left — invoice info + edit (takes 2 of 3 columns) */}
         <div className="space-y-6 lg:col-span-2">
-          <Section title="Invoice Details">
+          <Section title={t('invoiceDetails')}>
             <dl className="divide-y divide-slate-100">
               {[
-                { label: 'Restaurant',    value: inv.restaurant.name },
-                { label: 'Service Week',  value: formatWeekRange(inv.cycle.serviceWeekStart, locale) },
-                { label: 'Entity',        value: inv.company ? `${inv.company.name} (${inv.company.code})` : '—' },
-                { label: 'Invoice No.',   value: inv.invoiceNumber ?? '—' },
+                { label: t('fieldRestaurant'),   value: inv.restaurant.name },
+                { label: t('fieldServiceWeek'),  value: formatWeekRange(inv.cycle.serviceWeekStart, locale) },
+                { label: t('fieldEntity'),        value: inv.company ? `${inv.company.name} (${inv.company.code})` : '—' },
+                { label: t('fieldInvoiceNo'),     value: inv.invoiceNumber ?? '—' },
                 {
-                  label: 'Invoice Date',
+                  label: t('fieldInvoiceDate'),
                   value: inv.invoiceDate
                     ? new Date(inv.invoiceDate).toLocaleDateString(locale)
                     : '—',
                 },
-                { label: 'Amount',        value: formatSen(inv.amountSen) },
-                { label: 'Uploaded By',   value: inv.uploadedBy?.name ?? '—' },
+                { label: t('fieldAmount'),        value: formatSen(inv.amountSen) },
+                { label: t('fieldUploadedBy'),    value: inv.uploadedBy?.name ?? '—' },
                 {
-                  label: 'Uploaded At',
+                  label: t('fieldUploadedAt'),
                   value: inv.uploadedAt.toLocaleDateString(locale, {
                     day: 'numeric', month: 'short', year: 'numeric',
                   }),
                 },
-                ...(inv.reviewedBy   ? [{ label: 'Approved By',    value: inv.reviewedBy.name }] : []),
-                ...(inv.reviewNote   ? [{ label: 'Payment Ref',     value: inv.reviewNote }] : []),
-                ...(inv.notes        ? [{ label: 'Internal Notes',  value: inv.notes }] : []),
+                ...(inv.reviewedBy   ? [{ label: t('fieldApprovedBy'), value: inv.reviewedBy.name }] : []),
+                ...(inv.reviewNote   ? [{ label: t('fieldPaymentRef'),  value: inv.reviewNote }] : []),
+                ...(inv.notes        ? [{ label: t('fieldNotes'),       value: inv.notes }] : []),
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-baseline gap-4 px-5 py-3">
                   <dt className="w-36 shrink-0 text-xs font-medium text-slate-500">{label}</dt>
@@ -126,7 +127,7 @@ export default async function InvoiceDetailPage({
                 </div>
               ))}
               <div className="flex items-baseline gap-4 px-5 py-3">
-                <dt className="w-36 shrink-0 text-xs font-medium text-slate-500">File</dt>
+                <dt className="w-36 shrink-0 text-xs font-medium text-slate-500">{t('fieldFile')}</dt>
                 <dd className="text-sm">
                   {inv.fileUrl ? (
                     <a
@@ -135,10 +136,10 @@ export default async function InvoiceDetailPage({
                       rel="noopener noreferrer"
                       className="text-brand-700 hover:underline"
                     >
-                      {inv.fileName ?? 'View file'}
+                      {inv.fileName ?? t('viewFile')}
                     </a>
                   ) : (
-                    <span className="text-slate-400">No file attached</span>
+                    <span className="text-slate-400">{t('noFileAttached')}</span>
                   )}
                 </dd>
               </div>
@@ -147,13 +148,13 @@ export default async function InvoiceDetailPage({
 
           {/* Admin: edit invoice details */}
           {canManage && (
-            <Section title="Edit Details">
+            <Section title={t('editDetails')}>
               <div className="px-5 py-4">
-                <ActionForm action={editInvoiceDetails} submitLabel="Save Changes">
+                <ActionForm action={editInvoiceDetails} submitLabel={t('saveChanges')}>
                   <input type="hidden" name="id" value={inv.id} />
                   <div className="space-y-4">
                     <div>
-                      <label className="label" htmlFor="companyId">Entity *</label>
+                      <label className="label" htmlFor="companyId">{t('entityLabel')} *</label>
                       <select
                         id="companyId"
                         name="companyId"
@@ -161,7 +162,7 @@ export default async function InvoiceDetailPage({
                         defaultValue={inv.company?.id ?? ''}
                         className="input mt-1"
                       >
-                        <option value="">Select entity…</option>
+                        <option value="">{t('selectEntity')}</option>
                         {companies.map((co) => (
                           <option key={co.id} value={co.id}>{co.name} ({co.code})</option>
                         ))}
@@ -170,18 +171,18 @@ export default async function InvoiceDetailPage({
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="label" htmlFor="invoiceNumber">Invoice Number *</label>
+                        <label className="label" htmlFor="invoiceNumber">{t('invoiceNumberLabel')} *</label>
                         <input
                           id="invoiceNumber"
                           name="invoiceNumber"
                           required
                           defaultValue={inv.invoiceNumber ?? ''}
                           className="input mt-1"
-                          placeholder="INV-2024-001"
+                          placeholder={t('invoiceNumberPlaceholder')}
                         />
                       </div>
                       <div>
-                        <label className="label" htmlFor="invoiceDate">Invoice Date *</label>
+                        <label className="label" htmlFor="invoiceDate">{t('invoiceDateLabel')} *</label>
                         <input
                           id="invoiceDate"
                           type="date"
@@ -194,7 +195,7 @@ export default async function InvoiceDetailPage({
                     </div>
 
                     <div>
-                      <label className="label" htmlFor="amountSen">Amount (RM) *</label>
+                      <label className="label" htmlFor="amountSen">{t('amountLabel')} *</label>
                       <div className="relative mt-1">
                         <span className="absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">RM</span>
                         <input
@@ -211,7 +212,7 @@ export default async function InvoiceDetailPage({
                     </div>
 
                     <div>
-                      <label className="label" htmlFor="notes">Internal Notes</label>
+                      <label className="label" htmlFor="notes">{t('internalNotesLabel')}</label>
                       <textarea
                         id="notes"
                         name="notes"
@@ -223,7 +224,7 @@ export default async function InvoiceDetailPage({
 
                     <div>
                       <label className="label">
-                        {inv.fileUrl ? 'Replace File (optional)' : 'Attach File (optional)'}
+                        {inv.fileUrl ? t('replaceFile') : t('attachFile')}
                       </label>
                       <input
                         type="file"
@@ -237,8 +238,8 @@ export default async function InvoiceDetailPage({
                       />
                       <p className="mt-1 text-xs text-slate-400">
                         {inv.fileUrl
-                          ? `Current: ${inv.fileName ?? 'uploaded file'}. Upload to replace.`
-                          : 'PDF, PNG, JPEG or WEBP — max 10 MB.'}
+                          ? t('fileReplaceHint', { fileName: inv.fileName ?? 'uploaded file' })
+                          : t('fileAttachHint')}
                       </p>
                     </div>
                   </div>
@@ -253,12 +254,12 @@ export default async function InvoiceDetailPage({
 
           {/* Admin: approve */}
           {canManage && inv.status === 'PENDING' && (
-            <Section title="Admin Approval">
+            <Section title={t('adminApproval')}>
               <div className="px-5 py-4">
                 <p className="mb-4 text-sm text-slate-600">
-                  Once HOD approval is obtained, mark this invoice as approved so Finance can process payment.
+                  {t('adminApprovalText')}
                 </p>
-                <ActionForm action={approveInvoice} submitLabel="Approve Invoice">
+                <ActionForm action={approveInvoice} submitLabel={t('approveInvoice')}>
                   <input type="hidden" name="id" value={inv.id} />
                 </ActionForm>
               </div>
@@ -267,20 +268,20 @@ export default async function InvoiceDetailPage({
 
           {/* Finance: mark as paid */}
           {canPay && inv.status === 'APPROVED' && (
-            <Section title="Payment">
+            <Section title={t('payment')}>
               <div className="px-5 py-4">
                 <p className="mb-4 text-sm text-slate-600">
-                  Confirm that payment has been processed for this invoice.
+                  {t('paymentText')}
                 </p>
-                <ActionForm action={markInvoicePaid} submitLabel="Mark as Paid">
+                <ActionForm action={markInvoicePaid} submitLabel={t('markAsPaid')}>
                   <input type="hidden" name="id" value={inv.id} />
                   <div className="mb-3">
-                    <label className="label" htmlFor="payReviewNote">Payment reference (optional)</label>
+                    <label className="label" htmlFor="payReviewNote">{t('paymentRefLabel')}</label>
                     <input
                       id="payReviewNote"
                       name="reviewNote"
                       className="input mt-1"
-                      placeholder="e.g. TT ref, cheque no…"
+                      placeholder={t('paymentRefPlaceholder')}
                     />
                   </div>
                 </ActionForm>
@@ -291,28 +292,28 @@ export default async function InvoiceDetailPage({
           {/* Status info when no action needed */}
           {inv.status === 'PAID' && (
             <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-4">
-              <p className="text-sm font-medium text-blue-900">Invoice paid</p>
+              <p className="text-sm font-medium text-blue-900">{t('invoicePaid')}</p>
               {inv.reviewNote && (
                 <p className="mt-1 text-xs text-blue-700">{inv.reviewNote}</p>
               )}
               {inv.reviewedBy && (
-                <p className="mt-1 text-xs text-blue-600">By {inv.reviewedBy.name}</p>
+                <p className="mt-1 text-xs text-blue-600">{t('invoicePaidBy', { name: inv.reviewedBy.name })}</p>
               )}
             </div>
           )}
 
           {inv.status === 'APPROVED' && !canPay && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
-              <p className="text-sm font-medium text-emerald-900">Approved — awaiting payment</p>
-              <p className="mt-1 text-xs text-emerald-700">Finance will process payment for this invoice.</p>
+              <p className="text-sm font-medium text-emerald-900">{t('approvedAwaitingPayment')}</p>
+              <p className="mt-1 text-xs text-emerald-700">{t('approvedAwaitingPaymentHint')}</p>
             </div>
           )}
 
           {/* Admin: delete */}
           {canManage && inv.status !== 'PAID' && (
-            <Section title="Danger Zone">
+            <Section title={t('dangerZone')}>
               <div className="px-5 py-4">
-                <p className="mb-3 text-sm text-slate-600">Permanently delete this invoice.</p>
+                <p className="mb-3 text-sm text-slate-600">{t('deleteInvoiceText')}</p>
                 <form action={deleteInvoice}>
                   <input type="hidden" name="id" value={inv.id} />
                   <DeleteInvoiceButton />

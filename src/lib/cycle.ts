@@ -232,6 +232,17 @@ export function timeUntil(target: Date, now: Date = new Date()): string {
   return `${rem}m left`;
 }
 
+/** Returns raw time-until parts for localized formatting in components. */
+export function timeUntilParts(target: Date, now: Date = new Date()): { closed: true } | { closed: false; days: number; hrs: number; mins: number } {
+  const ms = new Date(target).getTime() - now.getTime();
+  if (ms <= 0) return { closed: true };
+  const totalMins = Math.floor(ms / 60_000);
+  const days = Math.floor(totalMins / 1440);
+  const hrs = Math.floor((totalMins % 1440) / 60);
+  const mins = totalMins % 60;
+  return { closed: false, days, hrs, mins };
+}
+
 // ---------------------------------------------------------------------------
 // Formatting
 // ---------------------------------------------------------------------------

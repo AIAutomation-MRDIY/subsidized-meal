@@ -1,4 +1,4 @@
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -15,14 +15,14 @@ const PAGE_SIZE = 50;
 // Groups the 45+ raw action strings into human-readable categories for the
 // filter dropdown. Each entry maps a display label to a list of action prefixes.
 
-const CATEGORIES: { label: string; prefixes: string[] }[] = [
-  { label: 'Orders',   prefixes: ['order.', 'meal.'] },
-  { label: 'Payments', prefixes: ['payment.'] },
-  { label: 'Exports',  prefixes: ['export.'] },
-  { label: 'Cycles',   prefixes: ['cycle.', 'menuitem.'] },
-  { label: 'Delivery', prefixes: ['delivery.'] },
-  { label: 'Users',    prefixes: ['user.', 'auth.'] },
-  { label: 'Settings', prefixes: ['settings.', 'subsidy.', 'dish.', 'restaurant.', 'delivery_site.'] },
+const CATEGORIES: { label: string; key: string; prefixes: string[] }[] = [
+  { label: 'Orders',   key: 'catOrders',   prefixes: ['order.', 'meal.'] },
+  { label: 'Payments', key: 'catPayments', prefixes: ['payment.'] },
+  { label: 'Exports',  key: 'catExports',  prefixes: ['export.'] },
+  { label: 'Cycles',   key: 'catCycles',   prefixes: ['cycle.', 'menuitem.'] },
+  { label: 'Delivery', key: 'catDelivery', prefixes: ['delivery.'] },
+  { label: 'Users',    key: 'catUsers',    prefixes: ['user.', 'auth.'] },
+  { label: 'Settings', key: 'catSettings', prefixes: ['settings.', 'subsidy.', 'dish.', 'restaurant.', 'delivery_site.'] },
 ];
 
 function categoryToActions(category: string): string[] {
@@ -33,70 +33,66 @@ function categoryToActions(category: string): string[] {
 
 // ── Human-readable summary per action ───────────────────────────────────────
 
-function summarise(action: string, meta: Record<string, unknown> | null): string {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function summarise(action: string, meta: Record<string, unknown> | null, t: (key: string, values?: any) => string): string {
   const m = meta ?? {};
+  const fmt = (sen: unknown) => ((Number(sen) || 0) / 100).toFixed(2);
   switch (action) {
-    // Orders
-    case 'order.checkout':        return `Checked out order ${m.reference ?? ''} — RM ${((Number(m.netSen) || 0) / 100).toFixed(2)}`;
-    case 'order.paid_fully_subsidised': return `Order ${m.reference ?? ''} fully subsidised — no payment needed`;
-    // Meals
-    case 'meal.received':         return `Confirmed meal received for ${m.serviceDate ?? ''}`;
-    case 'meal.received.undo':    return `Undid meal receipt for ${m.serviceDate ?? ''}`;
-    // Payments
-    case 'payment.webhook_unmatched': return `Unmatched HitPay webhook — payment ID: ${m.paymentId ?? '—'}`;
-    case 'payment.amount_mismatch':   return `Amount mismatch on order ${m.reference ?? ''} — expected RM ${((Number(m.expectedSen) || 0) / 100).toFixed(2)}, got RM ${((Number(m.paidSen) || 0) / 100).toFixed(2)}`;
-    // Exports
-    case 'export.reconciliation': return `Exported reconciliation report${m.cycleId ? ` for week ${m.serviceWeek}` : ` (last ${m.weeks} weeks)`} — ${m.rows} rows`;
-    case 'export.kitchen':        return `Exported kitchen counts`;
-    case 'export.kitchen_employees': return `Exported kitchen per-employee breakdown`;
-    case 'export.orders':         return `Exported orders CSV`;
-    case 'export.payments':       return `Exported payments CSV`;
-    case 'export.subsidy':        return `Exported subsidy summary`;
-    case 'export.my-orders':      return `Exported personal order history`;
-    case 'export.dishes':         return `Exported dish catalogue`;
-    case 'export.restaurants':    return `Exported restaurant list`;
-    case 'export.weekly_menu_template': return `Exported weekly menu template`;
-    // Cycles
-    case 'cycle.create':          return `Created cycle for week ${m.serviceWeekStart ?? ''}`;
-    case 'cycle.publish':         return `Published cycle`;
-    case 'cycle.unpublish':       return `Unpublished cycle`;
-    case 'cycle.close':           return `Closed cycle`;
-    case 'cycle.cancel':          return `Cancelled cycle`;
-    case 'cycle.update_window':   return `Updated ordering window`;
-    case 'cycle.copy_previous':   return `Copied menu from previous cycle`;
-    case 'cycle.import_menu':     return `Imported menu — ${m.imported ?? 0} items`;
-    case 'cycle.import_menu_failed': return `Menu import failed`;
-    case 'cycle.import_menu_rejected': return `Menu import rejected — ${m.reason ?? ''}`;
-    case 'menuitem.add':          return `Added dish to menu`;
-    case 'menuitem.remove':       return `Removed dish from menu`;
-    case 'menuitem.update':       return `Updated menu item`;
-    // Delivery
-    case 'delivery.confirm':      return `Confirmed delivery for ${m.deliverySiteName ?? ''} on ${m.serviceDate ?? ''}`;
-    case 'delivery.unconfirm':    return `Unconfirmed delivery for ${m.deliverySiteName ?? ''}`;
-    // Users
-    case 'auth.login':            return `Logged in via ${m.provider ?? 'local'}`;
-    case 'user.create':           return `Created user ${m.name ?? ''} (${m.staffId ?? ''})`;
-    case 'user.update':           return `Updated user ${m.name ?? ''}`;
-    case 'user.reset_password':   return `Reset password for user`;
-    // Settings
-    case 'settings.update':       return `Updated site settings`;
-    case 'settings.upload_branding_image': return `Uploaded ${m.kind ?? ''} image`;
-    case 'settings.reset_branding_image':  return `Reset ${m.kind ?? ''} image to default`;
-    case 'subsidy.create':        return `Created subsidy rule "${m.name ?? ''}"`;
-    case 'subsidy.update':        return `Updated subsidy rule "${m.name ?? ''}"`;
-    case 'subsidy.delete':        return `Deleted subsidy rule`;
-    case 'dish.create':           return `Created dish "${m.name ?? ''}"`;
-    case 'dish.update':           return `Updated dish "${m.name ?? ''}"`;
-    case 'dish.delete':           return `Deleted dish`;
-    case 'dish.deactivate_instead_of_delete': return `Deactivated dish (has order history)`;
-    case 'restaurant.create':     return `Created restaurant "${m.name ?? ''}"`;
-    case 'restaurant.update':     return `Updated restaurant "${m.name ?? ''}"`;
-    case 'restaurant.delete':     return `Deleted restaurant`;
-    case 'restaurant.deactivate_instead_of_delete': return `Deactivated restaurant (has order history)`;
-    case 'delivery_site.create':  return `Created delivery site "${m.name ?? ''}"`;
-    case 'delivery_site.update':  return `Updated delivery site "${m.name ?? ''}"`;
-    case 'delivery_site.delete':  return `Deleted delivery site`;
-    case 'delivery_site.deactivate_instead_of_delete': return `Deactivated delivery site (in use)`;
+    case 'order.checkout':        return t('ev_order_checkout', { reference: m.reference ?? '', amount: fmt(m.netSen) });
+    case 'order.paid_fully_subsidised': return t('ev_order_paid_fully_subsidised', { reference: m.reference ?? '' });
+    case 'meal.received':         return t('ev_meal_received', { serviceDate: m.serviceDate ?? '' });
+    case 'meal.received.undo':    return t('ev_meal_received_undo', { serviceDate: m.serviceDate ?? '' });
+    case 'payment.webhook_unmatched': return t('ev_payment_webhook_unmatched', { paymentId: m.paymentId ?? '—' });
+    case 'payment.amount_mismatch':   return t('ev_payment_amount_mismatch', { reference: m.reference ?? '', expected: fmt(m.expectedSen), paid: fmt(m.paidSen) });
+    case 'export.reconciliation': return m.cycleId
+      ? t('ev_export_reconciliation_cycle', { serviceWeek: m.serviceWeek ?? '', rows: m.rows ?? 0 })
+      : t('ev_export_reconciliation_weeks', { weeks: m.weeks ?? 0, rows: m.rows ?? 0 });
+    case 'export.kitchen':        return t('ev_export_kitchen');
+    case 'export.kitchen_employees': return t('ev_export_kitchen_employees');
+    case 'export.orders':         return t('ev_export_orders');
+    case 'export.payments':       return t('ev_export_payments');
+    case 'export.subsidy':        return t('ev_export_subsidy');
+    case 'export.my-orders':      return t('ev_export_my_orders');
+    case 'export.dishes':         return t('ev_export_dishes');
+    case 'export.restaurants':    return t('ev_export_restaurants');
+    case 'export.weekly_menu_template': return t('ev_export_weekly_menu_template');
+    case 'cycle.create':          return t('ev_cycle_create', { serviceWeekStart: m.serviceWeekStart ?? '' });
+    case 'cycle.publish':         return t('ev_cycle_publish');
+    case 'cycle.unpublish':       return t('ev_cycle_unpublish');
+    case 'cycle.close':           return t('ev_cycle_close');
+    case 'cycle.cancel':          return t('ev_cycle_cancel');
+    case 'cycle.update_window':   return t('ev_cycle_update_window');
+    case 'cycle.copy_previous':   return t('ev_cycle_copy_previous');
+    case 'cycle.import_menu':     return t('ev_cycle_import_menu', { imported: m.imported ?? 0 });
+    case 'cycle.import_menu_failed': return t('ev_cycle_import_menu_failed');
+    case 'cycle.import_menu_rejected': return t('ev_cycle_import_menu_rejected', { reason: m.reason ?? '' });
+    case 'menuitem.add':          return t('ev_menuitem_add');
+    case 'menuitem.remove':       return t('ev_menuitem_remove');
+    case 'menuitem.update':       return t('ev_menuitem_update');
+    case 'delivery.confirm':      return t('ev_delivery_confirm', { deliverySiteName: m.deliverySiteName ?? '', serviceDate: m.serviceDate ?? '' });
+    case 'delivery.unconfirm':    return t('ev_delivery_unconfirm', { deliverySiteName: m.deliverySiteName ?? '' });
+    case 'auth.login':            return t('ev_auth_login', { provider: m.provider ?? 'LOCAL' });
+    case 'user.create':           return t('ev_user_create', { name: m.name ?? '', staffId: m.staffId ?? '' });
+    case 'user.update':           return t('ev_user_update', { name: m.name ?? '' });
+    case 'user.reset_password':   return t('ev_user_reset_password');
+    case 'settings.update':       return t('ev_settings_update');
+    case 'settings.upload_branding_image': return t('ev_settings_upload_branding_image', { kind: m.kind ?? '' });
+    case 'settings.reset_branding_image':  return t('ev_settings_reset_branding_image', { kind: m.kind ?? '' });
+    case 'subsidy.create':        return t('ev_subsidy_create', { name: m.name ?? '' });
+    case 'subsidy.update':        return t('ev_subsidy_update', { name: m.name ?? '' });
+    case 'subsidy.delete':        return t('ev_subsidy_delete');
+    case 'dish.create':           return t('ev_dish_create', { name: m.name ?? '' });
+    case 'dish.update':           return t('ev_dish_update', { name: m.name ?? '' });
+    case 'dish.delete':           return t('ev_dish_delete');
+    case 'dish.deactivate_instead_of_delete': return t('ev_dish_deactivate');
+    case 'restaurant.create':     return t('ev_restaurant_create', { name: m.name ?? '' });
+    case 'restaurant.update':     return t('ev_restaurant_update', { name: m.name ?? '' });
+    case 'restaurant.delete':     return t('ev_restaurant_delete');
+    case 'restaurant.deactivate_instead_of_delete': return t('ev_restaurant_deactivate');
+    case 'delivery_site.create':  return t('ev_delivery_site_create', { name: m.name ?? '' });
+    case 'delivery_site.update':  return t('ev_delivery_site_update', { name: m.name ?? '' });
+    case 'delivery_site.delete':  return t('ev_delivery_site_delete');
+    case 'delivery_site.deactivate_instead_of_delete': return t('ev_delivery_site_deactivate');
     default:                      return action;
   }
 }
@@ -137,6 +133,7 @@ export default async function AuditLogPage({
   await requireCapability('audit:view');
 
   const params = await searchParams;
+  const t = await getTranslations('auditAdmin');
   const locale = await getLocale();
   const page = parsePage(params.page);
 
@@ -237,63 +234,72 @@ export default async function AuditLogPage({
   return (
     <>
       <PageHeader
-        title="Audit Log"
-        subtitle={`${total.toLocaleString()} event${total === 1 ? '' : 's'} — last 90 days by default`}
+        title={t('title')}
+        subtitle={t('subtitle', { count: total })}
         action={
           <a href={exportHref} className="btn-secondary btn-sm">
-            Export CSV
+            {t('exportCsv')}
           </a>
         }
       />
 
       {/* ── Log table ───────────────────────────────────────────────────── */}
       <Section
-        title={`${total.toLocaleString()} event${total === 1 ? '' : 's'}`}
+        title={t('eventsCount', { count: total })}
         description={
           category
-            ? `Filtered to ${category} events between ${fromDate.toLocaleDateString()} – ${toDate.toLocaleDateString()}`
-            : `All events between ${fromDate.toLocaleDateString()} – ${toDate.toLocaleDateString()}`
+            ? t('filteredDescription', {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                category: t((CATEGORIES.find(c => c.label === category)?.key ?? 'catOther') as any),
+                from: fromDate.toLocaleDateString(locale),
+                to: toDate.toLocaleDateString(locale),
+              })
+            : t('allEventsDescription', {
+                from: fromDate.toLocaleDateString(locale),
+                to: toDate.toLocaleDateString(locale),
+              })
         }
         action={
           <form method="get" className="flex flex-wrap items-center gap-2">
             <select name="category" defaultValue={category} className="input !w-36 !py-1 text-xs">
-              <option value="">All categories</option>
+              <option value="">{t('allCategories')}</option>
               {CATEGORIES.map((c) => (
-                <option key={c.label} value={c.label}>{c.label}</option>
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                <option key={c.label} value={c.label}>{t(c.key as any)}</option>
               ))}
             </select>
             <input type="date" name="from" defaultValue={params.from ?? fromDate.toISOString().slice(0, 10)} className="input !w-36 !py-1 text-xs" />
             <input type="date" name="to" defaultValue={params.to ?? toDate.toISOString().slice(0, 10)} className="input !w-36 !py-1 text-xs" />
-            <input type="text" name="q" defaultValue={q} placeholder="Name or staff ID…" className="input !w-36 !py-1 text-xs" />
-            <button type="submit" className="btn-secondary btn-sm">Filter</button>
+            <input type="text" name="q" defaultValue={q} placeholder={t('searchPlaceholder')} className="input !w-36 !py-1 text-xs" />
+            <button type="submit" className="btn-secondary btn-sm">{t('filter')}</button>
             {Object.keys(filterParams).length > 0 && (
-              <a href="/admin/audit" className="text-xs text-slate-400 hover:text-slate-600 underline">Clear</a>
+              <a href="/admin/audit" className="text-xs text-slate-400 hover:text-slate-600 underline">{t('clear')}</a>
             )}
           </form>
         }
       >
         {logs.length === 0 ? (
-          <EmptyState title="No events match your filters" hint="Try widening the date range or clearing the category filter." />
+          <EmptyState title={t('noEventsMatch')} hint={t('noEventsMatchHint')} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
-                    <SortTh col="when" label="When" />
-                    <SortTh col="actor" label="Actor" />
-                    <th>Category</th>
-                    <th>Event</th>
-                    <th>Reference</th>
+                    <SortTh col="when" label={t('whenColumn')} />
+                    <SortTh col="actor" label={t('actorColumn')} />
+                    <th>{t('categoryColumn')}</th>
+                    <th>{t('eventColumn')}</th>
+                    <th>{t('referenceColumn')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logs.map((log) => {
                     const meta = (log.metadata ?? null) as Record<string, unknown> | null;
                     const sev = severity(log.action);
-                    const cat = CATEGORIES.find((c) =>
+                    const catKey = CATEGORIES.find((c) =>
                       c.prefixes.some((p) => log.action.startsWith(p)),
-                    )?.label ?? 'Other';
+                    )?.key ?? 'catOther';
 
                     return (
                       <tr key={log.id}>
@@ -310,17 +316,18 @@ export default async function AuditLogPage({
                               <div className="text-xs text-slate-400 capitalize">{log.actor.role.toLowerCase()}</div>
                             </>
                           ) : (
-                            <span className="text-xs text-slate-400">System</span>
+                            <span className="text-xs text-slate-400">{t('systemActor')}</span>
                           )}
                         </td>
                         <td>
-                          <span className="text-xs text-slate-500">{cat}</span>
+                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                          <span className="text-xs text-slate-500">{t(catKey as any)}</span>
                         </td>
                         <td>
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium mb-1 ${SEVERITY_BADGE[sev]}`}>
                             {log.action}
                           </span>
-                          <div className="text-xs text-slate-600">{summarise(log.action, meta)}</div>
+                          <div className="text-xs text-slate-600">{summarise(log.action, meta, t)}</div>
                         </td>
                         <td className="font-mono text-xs text-slate-500">
                           {log.entityId ?? '—'}

@@ -25,6 +25,7 @@ type DishFields = {
 // ── Image picker with live preview ────────────────────────────────────────────
 
 function ImageField({ existing }: { existing?: string | null }) {
+  const t = useTranslations('dishesAdmin');
   const [preview, setPreview] = useState<string | null>(existing ?? null);
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -37,7 +38,7 @@ function ImageField({ existing }: { existing?: string | null }) {
 
   return (
     <div>
-      <label className="label">Dish Image</label>
+      <label className="label">{t('dishImage')}</label>
       <div className="flex items-start gap-3">
         {/* Preview box */}
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
@@ -64,8 +65,8 @@ function ImageField({ existing }: { existing?: string | null }) {
               hover:file:bg-slate-200 cursor-pointer"
           />
           <p className="mt-1 text-xs text-slate-400">
-            PNG, JPEG or WEBP — max 2 MB.
-            {existing ? ' Leave empty to keep the current image.' : ''}
+            {t('imageHint')}
+            {existing ? ` ${t('imageHintExisting')}` : ''}
           </p>
           {preview && (
             <button
@@ -73,7 +74,7 @@ function ImageField({ existing }: { existing?: string | null }) {
               onClick={() => setPreview(null)}
               className="mt-1 text-xs text-red-500 hover:underline"
             >
-              Remove image
+              {t('removeImage')}
             </button>
           )}
         </div>

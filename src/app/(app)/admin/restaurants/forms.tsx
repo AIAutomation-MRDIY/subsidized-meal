@@ -100,7 +100,7 @@ function Fields({ restaurant }: { restaurant?: RestaurantFields }) {
           defaultChecked={restaurant?.isHalal ?? false}
           className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
         />
-        <span className="text-sm font-medium text-slate-700">Halal certified</span>
+        <span className="text-sm font-medium text-slate-700">{t('halalCertified')}</span>
         <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
           HALAL
         </span>

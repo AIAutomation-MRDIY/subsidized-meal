@@ -6,6 +6,7 @@ import { VerifyPaymentButton } from './verify-payment-button';
 import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { can } from '@/lib/rbac';
+import { getSiteSettings } from '@/lib/settings';
 import { formatSen } from '@/lib/money';
 import { formatDateTime, formatWeekRange, toDateKey } from '@/lib/cycle';
 import { departmentBreakdown, trailingWeeks, weeklyTotals } from '@/lib/reporting';
@@ -26,6 +27,8 @@ export default async function FinancePage({
   const params = await searchParams;
   const t = await getTranslations('financeAdmin');
   const locale = await getLocale();
+  const { paymentGateway } = await getSiteSettings();
+  const gatewayName = paymentGateway === 'BETTERPAY' ? 'BetterPay' : 'HitPay';
 
   const activeTab = params.tab === 'reconciliation' ? 'reconciliation' : 'summary';
 
@@ -46,7 +49,7 @@ export default async function FinancePage({
             : 'text-slate-500 hover:text-slate-700'
         }`}
       >
-        Summary
+        {t('tabSummary')}
       </a>
       <a
         href={`?weeks=${weeks}&tab=reconciliation`}
@@ -56,7 +59,7 @@ export default async function FinancePage({
             : 'text-slate-500 hover:text-slate-700'
         }`}
       >
-        Order &amp; Payment Matching
+        {t('tabReconciliation')}
       </a>
     </div>
   );
@@ -78,7 +81,7 @@ export default async function FinancePage({
   );
 
   const header = (
-    <PageHeader title={t('title')} subtitle={t('subtitle', { weeks })} action={rangeSwitcher} />
+    <PageHeader title={t('title')} subtitle={t('subtitle', { weeks, gateway: gatewayName })} action={rangeSwitcher} />
   );
 
   // ════════════════════════════════════════════════════════════════════════
@@ -125,12 +128,11 @@ export default async function FinancePage({
         <div className="mb-6 space-y-3">
           {unmatchedCount > 0 ? (
             <Alert tone="warning">
-              {unmatchedCount} HitPay webhook{unmatchedCount === 1 ? '' : 's'} could not be
-              matched to an order and need manual reconciliation. Check the{' '}
+              {t('unmatchedWebhookPrefix', { count: unmatchedCount, gateway: gatewayName })}{' '}
               <a href="?tab=reconciliation" className="underline">
-                Order &amp; Payment Matching
+                {t('tabReconciliation')}
               </a>{' '}
-              tab for details.
+              {t('unmatchedWebhookSuffix')}
             </Alert>
           ) : null}
           {exportable ? <Alert tone="info">{t('exportWarning')}</Alert> : null}
@@ -144,7 +146,7 @@ export default async function FinancePage({
             tone="positive"
             hint={gross ? t('percentOfFoodValue', { percent: Math.round((subsidy / gross) * 100) }) : undefined}
           />
-          <Stat label={t('collectedFromStaff')} value={formatSen(net)} hint={t('viaHitpay')} />
+          <Stat label={t('collectedFromStaff')} value={formatSen(net)} hint={t('viaHitpay', { gateway: gatewayName })} />
           <Stat
             label={t('awaitingPayment')}
             value={formatSen(pending._sum.netSen ?? 0)}
@@ -244,7 +246,7 @@ export default async function FinancePage({
               </Section>
 
               <Section
-                title={t('recentActivity')}
+                title={t('recentActivity', { gateway: gatewayName })}
                 description={failedCount > 0 ? t('failedAttempts', { count: failedCount }) : t('last15Transactions')}
                 action={
                   exportable ? (
@@ -462,10 +464,9 @@ export default async function FinancePage({
       <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Reconciliation Status</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('reconStatus')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Comparing total PAID order amounts vs total SUCCEEDED HitPay payments
-              for the last {weeks} weeks.
+              {t('reconStatusDesc', { weeks, gateway: gatewayName })}
             </p>
           </div>
           {isReconciled ? (
@@ -473,45 +474,45 @@ export default async function FinancePage({
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
               </svg>
-              Reconciled
+              {t('reconReconciled')}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-800">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
               </svg>
-              Discrepancy Detected
+              {t('reconDiscrepancy')}
             </span>
           )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-4">
           <div className="rounded-lg bg-slate-50 px-4 py-3">
-            <p className="text-xs text-slate-500">PAID Orders Total</p>
+            <p className="text-xs text-slate-500">{t('reconPaidOrdersTotal')}</p>
             <p className="mt-1 text-lg font-semibold text-slate-900">{formatSen(totalOrdersSen)}</p>
-            <p className="text-xs text-slate-400">{reconAgg._count._all} orders</p>
+            <p className="text-xs text-slate-400">{t('reconOrdersCount', { count: reconAgg._count._all })}</p>
           </div>
           <div className="rounded-lg bg-slate-50 px-4 py-3">
-            <p className="text-xs text-slate-500">HitPay Collected</p>
+            <p className="text-xs text-slate-500">{t('reconHitpayCollected', { gateway: gatewayName })}</p>
             <p className="mt-1 text-lg font-semibold text-slate-900">{formatSen(totalPaidSen)}</p>
-            <p className="text-xs text-slate-400">{paymentAgg._count._all} payments</p>
+            <p className="text-xs text-slate-400">{t('reconPaymentsCount', { count: paymentAgg._count._all })}</p>
           </div>
           <div className={`rounded-lg px-4 py-3 ${isReconciled ? 'bg-emerald-50' : 'bg-red-50'}`}>
-            <p className="text-xs text-slate-500">Difference</p>
+            <p className="text-xs text-slate-500">{t('reconDifference')}</p>
             <p className={`mt-1 text-lg font-semibold ${isReconciled ? 'text-emerald-700' : 'text-red-700'}`}>
-              {diffSen === 0 ? 'RM 0.00' : `${diffSen > 0 ? '+' : ''}${formatSen(diffSen)}`}
+              {diffSen === 0 ? formatSen(0) : `${diffSen > 0 ? '+' : ''}${formatSen(diffSen)}`}
             </p>
             <p className="text-xs text-slate-400">
-              {isReconciled ? 'Fully matched' : diffSen > 0 ? 'HitPay collected more' : 'HitPay collected less'}
+              {isReconciled ? t('reconFullyMatched') : diffSen > 0 ? t('reconHitpayMore', { gateway: gatewayName }) : t('reconHitpayLess', { gateway: gatewayName })}
             </p>
           </div>
           <div className={`rounded-lg px-4 py-3 ${unmatchedLogs.length > 0 ? 'bg-amber-50' : 'bg-slate-50'}`}>
-            <p className="text-xs text-slate-500">Unmatched Webhooks</p>
+            <p className="text-xs text-slate-500">{t('reconUnmatchedWebhooks')}</p>
             <p className={`mt-1 text-lg font-semibold ${unmatchedLogs.length > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
               {unmatchedLogs.length}
             </p>
             <p className="text-xs text-slate-400">
-              {unmatchedLogs.length === 0 ? 'None — all matched' : 'Need investigation'}
+              {unmatchedLogs.length === 0 ? t('reconNoneMatched') : t('reconNeedInvestigation')}
             </p>
           </div>
         </div>
@@ -522,11 +523,11 @@ export default async function FinancePage({
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-left">
-                  <th className="px-3 py-2 font-medium text-slate-600">Entity (HitPay Gateway)</th>
-                  <th className="px-3 py-2 text-right font-medium text-slate-600">PAID Orders</th>
-                  <th className="px-3 py-2 text-right font-medium text-slate-600">HitPay Collected</th>
-                  <th className="px-3 py-2 text-right font-medium text-slate-600">Difference</th>
-                  <th className="px-3 py-2 font-medium text-slate-600">Status</th>
+                  <th className="px-3 py-2 font-medium text-slate-600">{t('reconEntityGateway', { gateway: gatewayName })}</th>
+                  <th className="px-3 py-2 text-right font-medium text-slate-600">{t('reconPaidOrders')}</th>
+                  <th className="px-3 py-2 text-right font-medium text-slate-600">{t('reconHitpayCollected', { gateway: gatewayName })}</th>
+                  <th className="px-3 py-2 text-right font-medium text-slate-600">{t('reconDifference')}</th>
+                  <th className="px-3 py-2 font-medium text-slate-600">{t('reconStatusCol')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -545,14 +546,14 @@ export default async function FinancePage({
                       </td>
                       <td className="px-3 py-2">
                         {row.orders === 0 ? (
-                          <span className="text-slate-400">No data</span>
+                          <span className="text-slate-400">{t('reconNoData')}</span>
                         ) : ok ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">
-                            ✓ Matched
+                            {t('reconMatched')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-red-700">
-                            ⚠ Discrepancy
+                            {t('reconDiscrepancyShort')}
                           </span>
                         )}
                       </td>
@@ -566,12 +567,10 @@ export default async function FinancePage({
 
         {!isReconciled && (
           <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-            <strong>Action required:</strong> The {diffSen > 0 ? 'excess' : 'shortfall'} of{' '}
-            <strong>{formatSen(Math.abs(diffSen))}</strong> needs investigation.
+            <strong>{t('reconActionRequired')}</strong>{' '}
             {diffSen > 0
-              ? ' HitPay received more than the order total — check for duplicate payments or unmatched webhooks below.'
-              : ' HitPay received less than the order total — check for failed payments or orders marked PAID without a matching HitPay SUCCEEDED record.'}
-            {' '}Export the CSV below and cross-reference with your HitPay dashboard.
+              ? t('reconExcessDesc', { amount: formatSen(Math.abs(diffSen)), gateway: gatewayName })
+              : t('reconShortfallDesc', { amount: formatSen(Math.abs(diffSen)), gateway: gatewayName })}
           </div>
         )}
       </div>
@@ -580,17 +579,17 @@ export default async function FinancePage({
       {unmatchedLogs.length > 0 ? (
         <div className="mb-6">
           <Section
-            title="Unmatched HitPay Webhooks"
-            description="These payments arrived from HitPay but could not be linked to any order. Manual investigation required."
+            title={t('reconUnmatchedSection', { gateway: gatewayName })}
+            description={t('reconUnmatchedDesc', { gateway: gatewayName })}
           >
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Received At</th>
-                    <th>HitPay Payment ID</th>
-                    <th>HitPay Request ID</th>
-                    <th>Reference Sent</th>
+                    <th>{t('reconReceivedAt')}</th>
+                    <th>{t('reconHitpayPaymentId', { gateway: gatewayName })}</th>
+                    <th>{t('reconHitpayRequestId', { gateway: gatewayName })}</th>
+                    <th>{t('reconReferenceSent')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -615,8 +614,8 @@ export default async function FinancePage({
       ) : null}
 
       <Section
-        title="Order & Payment Matching"
-        description={`${reconTotal} order${reconTotal === 1 ? '' : 's'} — ${selectedCycleId ? `week of ${formatWeekRange(exportCycles.find((c) => c.id === selectedCycleId)?.serviceWeekStart ?? new Date(), locale)}` : `last ${weeks} weeks`}`}
+        title={t('tabReconciliation')}
+        description={`${t('reconSectionCount', { count: reconTotal })} ${selectedCycleId ? t('reconSectionDescWeek', { week: formatWeekRange(exportCycles.find((c) => c.id === selectedCycleId)?.serviceWeekStart ?? new Date(), locale) }) : t('reconSectionDescWeeks', { weeks })}`}
         action={
           <div className="flex items-center gap-2">
             {/* Single filter form — table + export both follow this selection */}
@@ -628,14 +627,14 @@ export default async function FinancePage({
                 defaultValue={selectedCycleId ?? ''}
                 className="input !w-48 !py-1 text-xs"
               >
-                <option value="">Last {weeks} weeks</option>
+                <option value="">{t('lastNWeeks', { count: weeks })}</option>
                 {exportCycles.map((c) => (
                   <option key={c.id} value={c.id}>
                     {formatWeekRange(c.serviceWeekStart, locale)}
                   </option>
                 ))}
               </select>
-              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+              <button type="submit" className="btn-secondary btn-sm">{t('filter')}</button>
             </form>
             {exportable ? (
               <a
@@ -646,33 +645,33 @@ export default async function FinancePage({
                 }
                 className="btn-secondary btn-sm"
               >
-                Export CSV
+                {t('exportCsv')}
               </a>
             ) : null}
           </div>
         }
       >
         {reconOrders.length === 0 ? (
-          <EmptyState title="No orders in this period" />
+          <EmptyState title={t('reconNoOrders')} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Order Ref</th>
-                    <th>Entity</th>
-                    <th>Service Week</th>
-                    <th className="num">Food Total</th>
-                    <th className="num">Subsidy</th>
-                    <th className="num">Staff Pays</th>
-                    <th>Order Status</th>
-                    <th>HitPay Payment ID</th>
-                    <th>Payment Method</th>
-                    <th className="num">Amount Paid</th>
-                    <th>Payment Status</th>
-                    <th>Paid At</th>
-                    <th>Verify</th>
+                    <th>{t('reconOrderRef')}</th>
+                    <th>{t('reconEntity')}</th>
+                    <th>{t('serviceWeek')}</th>
+                    <th className="num">{t('foodValue')}</th>
+                    <th className="num">{t('subsidy')}</th>
+                    <th className="num">{t('staffPays')}</th>
+                    <th>{t('reconOrderStatus')}</th>
+                    <th>{t('reconHitpayPaymentId', { gateway: gatewayName })}</th>
+                    <th>{t('reconPaymentMethod')}</th>
+                    <th className="num">{t('reconAmountPaid')}</th>
+                    <th>{t('reconPaymentStatus')}</th>
+                    <th>{t('reconPaidAt')}</th>
+                    <th>{t('reconVerify')}</th>
                     <th />
                   </tr>
                 </thead>
@@ -701,11 +700,11 @@ export default async function FinancePage({
                             {o.reference}
                           </Link>
                           {mismatch ? (
-                            <div className="mt-0.5 text-xs text-amber-700">⚠ No matched payment</div>
+                            <div className="mt-0.5 text-xs text-amber-700">{t('reconNoMatchedPayment')}</div>
                           ) : null}
                           {refundFailed ? (
                             <div className="mt-0.5 text-xs text-rose-700">
-                              ↺ Refund failed — ask an Admin to retry via Bulk Refund
+                              {t('reconRefundFailed')}
                             </div>
                           ) : null}
                         </td>
@@ -739,7 +738,7 @@ export default async function FinancePage({
                               ) : null}
                             </>
                           ) : (
-                            <span className="text-xs text-slate-400">No payment</span>
+                            <span className="text-xs text-slate-400">{t('reconNoPayment')}</span>
                           )}
                         </td>
                         <td className="text-xs text-slate-500 whitespace-nowrap">

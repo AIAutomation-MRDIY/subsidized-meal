@@ -75,7 +75,14 @@ export default async function OrdersPage({
   ]);
 
   const showSubsidy = can(user.role, 'finance:view');
-  const currentMonth = todayInAppTz().toISOString().slice(0, 7);
+  const now = todayInAppTz();
+  const currentMonth = now.toISOString().slice(0, 7);
+  const monthOptions = Array.from({ length: 24 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - i, 1));
+    const value = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return { value, label };
+  });
 
   function colHref(col: string) {
     const p = new URLSearchParams();
@@ -109,17 +116,17 @@ export default async function OrdersPage({
             </svg>
             <div>
               <p className="text-sm font-semibold text-emerald-900">
-                Refund processed — {formatSen(o.netSen)}
+                {t('refundProcessed', { amount: formatSen(o.netSen) })}
               </p>
               <p className="text-xs text-emerald-700">
-                Order <span className="font-mono">{o.reference}</span> · {formatWeekRange(o.cycle.serviceWeekStart, locale)} · Allow 3–10 business days to appear in your account.
+                {t('refundBannerOrder', { reference: o.reference, week: formatWeekRange(o.cycle.serviceWeekStart, locale) })}
               </p>
             </div>
           </div>
           <form action={dismissRefundBanner}>
             <input type="hidden" name="orderId" value={o.id} />
             <button type="submit" className="shrink-0 text-xs text-emerald-600 underline decoration-dotted hover:text-emerald-800">
-              Dismiss
+              {t('dismiss')}
             </button>
           </form>
         </div>
@@ -143,7 +150,7 @@ export default async function OrdersPage({
             <form method="get" className="flex items-center gap-2">
               {availableWeeks.length > 0 && (
                 <select name="week" defaultValue={selectedWeek ?? ''} className="input !py-1 text-xs">
-                  <option value="">All weeks</option>
+                  <option value="">{t('allWeeks')}</option>
                   {availableWeeks.map((c) => {
                     const key = toDateKey(c.serviceWeekStart);
                     return (
@@ -155,33 +162,35 @@ export default async function OrdersPage({
                 </select>
               )}
               <select name="status" defaultValue={selectedStatus} className="input !w-36 !py-1 text-xs">
-                <option value="">All statuses</option>
-                <option value="PAID">Paid</option>
-                <option value="AWAITING_PAYMENT">Awaiting Payment</option>
-                <option value="PENDING">Pending</option>
-                <option value="CANCELLED">Cancelled</option>
-                <option value="REFUNDED">Refunded</option>
-                <option value="REFUND_PENDING">Refund Pending</option>
-                <option value="REFUND_FAILED">Refund Failed</option>
+                <option value="">{t('allStatuses')}</option>
+                <option value="PAID">{t('status_PAID')}</option>
+                <option value="AWAITING_PAYMENT">{t('status_AWAITING_PAYMENT')}</option>
+                <option value="PENDING">{t('status_PENDING')}</option>
+                <option value="CANCELLED">{t('status_CANCELLED')}</option>
+                <option value="REFUNDED">{t('status_REFUNDED')}</option>
+                <option value="REFUND_PENDING">{t('status_REFUND_PENDING')}</option>
+                <option value="REFUND_FAILED">{t('status_REFUND_FAILED')}</option>
               </select>
-              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+              <button type="submit" className="btn-secondary btn-sm">{t('filter')}</button>
               {(selectedWeek || selectedStatus) && (
-                <a href="/orders" className="text-xs text-slate-400 hover:text-slate-600 underline">Clear</a>
+                <a href="/orders" className="text-xs text-slate-400 hover:text-slate-600 underline">{t('clear')}</a>
               )}
             </form>
             <form method="get" action="/api/exports/my-orders" className="flex items-center gap-2">
               <label htmlFor="export-month" className="text-xs text-slate-500">
                 {t('exportMonthLabel')}
               </label>
-              <input
+              <select
                 id="export-month"
-                type="month"
                 name="month"
                 defaultValue={currentMonth}
-                max={currentMonth}
                 required
-                className="input !w-36 !py-1 text-xs"
-              />
+                className="input !w-44 !py-1 text-xs"
+              >
+                {monthOptions.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
               <button type="submit" className="btn-secondary btn-sm">
                 {t('exportMonth')}
               </button>
@@ -192,7 +201,7 @@ export default async function OrdersPage({
         {orders.length === 0 ? (
           <EmptyState
             title={t('noOrdersYet')}
-            hint={selectedWeek || selectedStatus ? 'Try adjusting or clearing your filters.' : t('noOrdersHint')}
+            hint={selectedWeek || selectedStatus ? t('tryAdjustingFilters') : t('noOrdersHint')}
             action={
               <Link href="/menu" className="btn-primary">
                 {t('browseMenu')}

@@ -108,15 +108,15 @@ export default async function RestaurantsPage({
             <input
               name="q"
               defaultValue={q}
-              placeholder="Name, code, cuisine…"
+              placeholder={t('searchPlaceholder')}
               className="input !w-36 !py-1 text-xs"
             />
             <select name="status" defaultValue={selectedStatus} className="input !w-32 !py-1 text-xs">
-              <option value="">All statuses</option>
+              <option value="">{c('allStatuses')}</option>
               <option value="active">{c('active')}</option>
               <option value="inactive">{c('inactive')}</option>
             </select>
-            <button type="submit" className="btn-secondary btn-sm">Filter</button>
+            <button type="submit" className="btn-secondary btn-sm">{c('filter')}</button>
           </form>
         }
       >
@@ -134,7 +134,7 @@ export default async function RestaurantsPage({
                   <SortTh col="code" label={t('code')} />
                   <SortTh col="name" label={c('name')} />
                   <SortTh col="cuisine" label={t('cuisine')} />
-                  <th>Halal</th>
+                  <th>{t('halal')}</th>
                   <th>{t('contact')}</th>
                   <SortTh col="dishes" label={t('dishes')} className="num" />
                   <SortTh col="status" label={c('status')} />

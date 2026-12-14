@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Dialog } from '@/components/dialog';
 import { ActionForm } from '@/components/action-form';
 import { uploadInvoice } from './actions';
@@ -57,37 +58,38 @@ export function InvoiceUploadDialog({
   companies:   Company[];
   locale:      string;
 }) {
+  const t = useTranslations('invoicesAdmin');
   return (
     <Dialog
       trigger={(open) => (
         <button type="button" onClick={open} className="btn-primary btn-sm">
-          + Upload Invoice
+          {t('uploadInvoice')}
         </button>
       )}
-      title="Upload Vendor Invoice"
+      title={t('uploadDialogTitle')}
       width="max-w-xl"
     >
       {(close) => (
         <ActionForm
           action={uploadInvoice}
-          submitLabel="Upload Invoice"
+          submitLabel={t('uploadDialogSubmit')}
           onSuccess={close}
           className="space-y-4"
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Restaurant *</label>
+              <label className="label">{t('restaurantLabel')} *</label>
               <select name="restaurantId" required className="input">
-                <option value="">Select restaurant…</option>
+                <option value="">{t('selectRestaurant')}</option>
                 {restaurants.map((r) => (
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="label">Service Week *</label>
+              <label className="label">{t('serviceWeekLabel')} *</label>
               <select name="cycleId" required className="input">
-                <option value="">Select week…</option>
+                <option value="">{t('selectWeek')}</option>
                 {cycles.map((c) => (
                   <option key={c.id} value={c.id}>
                     {formatWeek(c.serviceWeekStart, locale)}
@@ -98,9 +100,9 @@ export function InvoiceUploadDialog({
           </div>
 
           <div>
-            <label className="label">Entity *</label>
+            <label className="label">{t('entityLabel')} *</label>
             <select name="companyId" required className="input">
-              <option value="">Select entity…</option>
+              <option value="">{t('selectEntity')}</option>
               {companies.map((co) => (
                 <option key={co.id} value={co.id}>{co.name} ({co.code})</option>
               ))}
@@ -109,22 +111,22 @@ export function InvoiceUploadDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Invoice Number *</label>
+              <label className="label">{t('invoiceNumberLabel')} *</label>
               <input
                 name="invoiceNumber"
                 required
                 className="input"
-                placeholder="e.g. INV-2024-001"
+                placeholder={t('invoiceNumberPlaceholder')}
               />
             </div>
             <div>
-              <label className="label">Invoice Date *</label>
+              <label className="label">{t('invoiceDateLabel')} *</label>
               <input type="date" name="invoiceDate" required className="input" />
             </div>
           </div>
 
           <div>
-            <label className="label">Amount (RM) *</label>
+            <label className="label">{t('amountLabel')} *</label>
             <div className="relative">
               <span className="absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">
                 RM
@@ -141,15 +143,15 @@ export function InvoiceUploadDialog({
             </div>
           </div>
 
-          <FileField label="Invoice File *" />
+          <FileField label={`${t('invoiceFileLabel')} *`} hint={t('fileHint')} />
 
           <div>
-            <label className="label">Internal Notes</label>
+            <label className="label">{t('internalNotesLabel')}</label>
             <textarea
               name="notes"
               rows={2}
               className="input"
-              placeholder="Any notes for finance review…"
+              placeholder={t('internalNotesPlaceholder')}
             />
           </div>
         </ActionForm>

@@ -107,14 +107,14 @@ export default async function CyclesPage({
           action={
             <form method="get" className="flex gap-2">
               <select name="status" defaultValue={selectedStatus} className="input !w-36 !py-1 text-xs">
-                <option value="">All statuses</option>
-                <option value="DRAFT">Draft</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="CLOSED">Closed</option>
-                <option value="FULFILLED">Fulfilled</option>
-                <option value="CANCELLED">Cancelled</option>
+                <option value="">{t('allStatuses')}</option>
+                <option value="DRAFT">{t('statusDraft')}</option>
+                <option value="PUBLISHED">{t('statusPublished')}</option>
+                <option value="CLOSED">{t('statusClosed')}</option>
+                <option value="FULFILLED">{t('statusFulfilled')}</option>
+                <option value="CANCELLED">{t('statusCancelled')}</option>
               </select>
-              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+              <button type="submit" className="btn-secondary btn-sm">{t('filterButton')}</button>
             </form>
           }
         >

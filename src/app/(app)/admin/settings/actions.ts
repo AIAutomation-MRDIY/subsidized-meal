@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { prisma } from '@/lib/prisma';
-import { assertCapability } from '@/lib/session';
+import { assertCapability, assertSuperAdmin } from '@/lib/session';
 import { audit } from '@/lib/orders';
 import { DEFAULT_SETTINGS, SETTINGS_ID } from '@/lib/settings';
 import { CACHE_TAGS } from '@/lib/cache';
@@ -71,6 +71,20 @@ export async function updateSiteSettings(_prev: ActionState, formData: FormData)
 
 export async function updateSiteSettingsPlain(formData: FormData): Promise<void> {
   await updateSiteSettings({}, formData);
+}
+
+export async function updatePaymentGateway(formData: FormData): Promise<void> {
+  const actor = await assertSuperAdmin();
+  const gateway = z.enum(['HITPAY', 'BETTERPAY']).parse(formData.get('paymentGateway'));
+  await prisma.appSettings.upsert({
+    where: { id: SETTINGS_ID },
+    create: { id: SETTINGS_ID, paymentGateway: gateway, updatedById: actor.id },
+    update: { paymentGateway: gateway, updatedById: actor.id },
+  });
+  await audit(actor.id, 'settings.update', 'AppSettings', SETTINGS_ID, { paymentGateway: gateway });
+  revalidatePath('/admin/settings');
+  revalidateTag(CACHE_TAGS.siteSettings);
+  redirect('/admin/settings?saved=1');
 }
 
 // ── Branding images ──────────────────────────────────────────────────────────

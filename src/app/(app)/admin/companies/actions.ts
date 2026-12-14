@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { assertCapability } from '@/lib/session';
+import { assertSuperAdmin } from '@/lib/session';
 import { encrypt } from '@/lib/encrypt';
 
 export async function toggleEntitlement(companyId: string, enabled: boolean): Promise<void> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   await prisma.companyEntitlement.upsert({
     where: { companyId },
@@ -26,7 +26,7 @@ export async function upsertCompany(data: {
   bankAccountName?: string | null;
   bankAccountNumber?: string | null;
 }): Promise<{ error?: string }> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   const { id, code, name, entityId, bankName, bankAccountName, bankAccountNumber } = data;
 
@@ -76,32 +76,44 @@ export async function updateEntity(data: {
   name: string;
   hitpayApiKey?: string;
   hitpaySalt?: string;
+  betterpayApiKey?: string;
+  betterpayMerchantId?: string;
 }): Promise<{ error?: string }> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   const name = data.name.trim();
-  const apiKey = data.hitpayApiKey?.trim() || null;
-  const salt   = data.hitpaySalt?.trim()  || null;
+  const hitpayKey  = data.hitpayApiKey?.trim()       || null;
+  const hitpaySalt = data.hitpaySalt?.trim()         || null;
+  const bpKey      = data.betterpayApiKey?.trim()    || null;
+  const bpMid      = data.betterpayMerchantId?.trim()|| null;
 
   if (!name) return { error: 'Name is required.' };
-
-  if ((apiKey && !salt) || (!apiKey && salt)) {
-    return { error: 'Enter both the API key and the salt, or leave both blank to keep the current credentials.' };
+  if ((hitpayKey && !hitpaySalt) || (!hitpayKey && hitpaySalt)) {
+    return { error: 'Enter both the HitPay API key and salt, or leave both blank.' };
+  }
+  if ((bpKey && !bpMid) || (!bpKey && bpMid)) {
+    return { error: 'Enter both the BetterPay API key and merchant ID, or leave both blank.' };
   }
 
   const updateData: {
     name: string;
     hitpayKeyEncrypted?: string;
     hitpaySaltEncrypted?: string;
+    betterpayKeyEncrypted?: string;
+    betterpayMerchantIdEncrypted?: string;
   } = { name };
 
-  if (apiKey && salt) {
-    try {
-      updateData.hitpayKeyEncrypted  = encrypt(apiKey);
-      updateData.hitpaySaltEncrypted = encrypt(salt);
-    } catch {
-      return { error: 'Encryption failed — ensure HITPAY_ENCRYPTION_KEY is set correctly.' };
+  try {
+    if (hitpayKey && hitpaySalt) {
+      updateData.hitpayKeyEncrypted  = encrypt(hitpayKey);
+      updateData.hitpaySaltEncrypted = encrypt(hitpaySalt);
     }
+    if (bpKey && bpMid) {
+      updateData.betterpayKeyEncrypted        = encrypt(bpKey);
+      updateData.betterpayMerchantIdEncrypted = encrypt(bpMid);
+    }
+  } catch {
+    return { error: 'Encryption failed — ensure the encryption key is set correctly.' };
   }
 
   await prisma.entity.update({ where: { id: data.id }, data: updateData });
@@ -114,13 +126,17 @@ export async function addEntity(data: {
   name: string;
   hitpayApiKey?: string;
   hitpaySalt?: string;
+  betterpayApiKey?: string;
+  betterpayMerchantId?: string;
 }): Promise<{ error?: string }> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
-  const code = data.code.trim().toLowerCase();
-  const name = data.name.trim();
-  const apiKey = data.hitpayApiKey?.trim() || null;
-  const salt   = data.hitpaySalt?.trim()  || null;
+  const code     = data.code.trim().toLowerCase();
+  const name     = data.name.trim();
+  const hitpayKey  = data.hitpayApiKey?.trim()        || null;
+  const hitpaySalt = data.hitpaySalt?.trim()          || null;
+  const bpKey      = data.betterpayApiKey?.trim()     || null;
+  const bpMid      = data.betterpayMerchantId?.trim() || null;
 
   if (!code || !name) return { error: 'Code and name are required.' };
   if (!/^[a-z0-9]+$/.test(code)) {
@@ -130,23 +146,33 @@ export async function addEntity(data: {
   const existing = await prisma.entity.findUnique({ where: { code } });
   if (existing) return { error: `Entity code "${code}" is already in use.` };
 
-  if ((apiKey && !salt) || (!apiKey && salt)) {
-    return { error: 'Enter both the API key and the salt, or leave both blank.' };
+  if ((hitpayKey && !hitpaySalt) || (!hitpayKey && hitpaySalt)) {
+    return { error: 'Enter both the HitPay API key and salt, or leave both blank.' };
+  }
+  if ((bpKey && !bpMid) || (!bpKey && bpMid)) {
+    return { error: 'Enter both the BetterPay API key and merchant ID, or leave both blank.' };
   }
 
   let hitpayKeyEncrypted: string | null = null;
   let hitpaySaltEncrypted: string | null = null;
-  if (apiKey && salt) {
-    try {
-      hitpayKeyEncrypted  = encrypt(apiKey);
-      hitpaySaltEncrypted = encrypt(salt);
-    } catch {
-      return { error: 'Encryption failed — ensure HITPAY_ENCRYPTION_KEY is set correctly.' };
+  let betterpayKeyEncrypted: string | null = null;
+  let betterpayMerchantIdEncrypted: string | null = null;
+
+  try {
+    if (hitpayKey && hitpaySalt) {
+      hitpayKeyEncrypted  = encrypt(hitpayKey);
+      hitpaySaltEncrypted = encrypt(hitpaySalt);
     }
+    if (bpKey && bpMid) {
+      betterpayKeyEncrypted        = encrypt(bpKey);
+      betterpayMerchantIdEncrypted = encrypt(bpMid);
+    }
+  } catch {
+    return { error: 'Encryption failed — ensure the encryption key is set correctly.' };
   }
 
   await prisma.entity.create({
-    data: { code, name, hitpayKeyEncrypted, hitpaySaltEncrypted },
+    data: { code, name, hitpayKeyEncrypted, hitpaySaltEncrypted, betterpayKeyEncrypted, betterpayMerchantIdEncrypted },
   });
 
   revalidatePath('/admin/companies');

@@ -1,15 +1,19 @@
+import { getTranslations } from 'next-intl/server';
+
 import { prisma } from '@/lib/prisma';
-import { requireCapability } from '@/lib/session';
+import { requireSuperAdmin } from '@/lib/session';
 import { PageHeader } from '@/components/ui';
-import { isEntityConfigured } from '@/lib/entity-config';
+import { isHitpayConfigured, isBetterpayConfigured } from '@/lib/entity-config';
+import { getSiteSettings } from '@/lib/settings';
 import { CompaniesTable } from './companies-table';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CompaniesPage() {
-  await requireCapability('settings:manage');
+  await requireSuperAdmin();
+  const t = await getTranslations('companiesAdmin');
 
-  const [companies, entities] = await Promise.all([
+  const [companies, entities, settings] = await Promise.all([
     prisma.companyInfo.findMany({
       include: { entitlement: true, entity: true },
       orderBy: { name: 'asc' },
@@ -18,6 +22,7 @@ export default async function CompaniesPage() {
       orderBy: { name: 'asc' },
       include: { _count: { select: { companies: true } } },
     }),
+    getSiteSettings(),
   ]);
 
   const companyRows = companies.map((c) => ({
@@ -36,17 +41,18 @@ export default async function CompaniesPage() {
     id: e.id,
     code: e.code,
     name: e.name,
-    configured: isEntityConfigured(e.code, !!(e.hitpayKeyEncrypted && e.hitpaySaltEncrypted)),
+    hitpayConfigured: isHitpayConfigured(e.code, !!(e.hitpayKeyEncrypted && e.hitpaySaltEncrypted)),
+    betterpayConfigured: isBetterpayConfigured(e.code, !!(e.betterpayKeyEncrypted && e.betterpayMerchantIdEncrypted)),
     companyCount: e._count.companies,
   }));
 
   return (
     <>
       <PageHeader
-        title="Companies & Entities"
-        subtitle={`${companies.length} ${companies.length === 1 ? 'company' : 'companies'}, ${entities.length} ${entities.length === 1 ? 'entity' : 'entities'}`}
+        title={t('pageTitle')}
+        subtitle={t('pageSubtitle', { companies: companies.length, entities: entities.length })}
       />
-      <CompaniesTable companyRows={companyRows} entityRows={entityRows} />
+      <CompaniesTable companyRows={companyRows} entityRows={entityRows} activeGateway={settings.paymentGateway} />
     </>
   );
 }

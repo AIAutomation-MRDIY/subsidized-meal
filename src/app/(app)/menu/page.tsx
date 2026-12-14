@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { decodeTags } from '@/lib/db-compat';
 import { employeePriceFor } from '@/lib/subsidy';
-import { formatDate, formatDateTime, formatWeekRange, timeUntil, toDateKey } from '@/lib/cycle';
+import { formatDate, formatDateTime, formatWeekRange, timeUntilParts, toDateKey } from '@/lib/cycle';
 import { enforceCartMealsPerDay, remainingCapacityMap, subsidyRulesForCycle } from '@/lib/orders';
 import { getActiveDeliverySites } from '@/lib/cache';
 import { PageHeader, EmptyState, Alert } from '@/components/ui';
@@ -135,7 +135,13 @@ export default async function MenuPage({
               <span className="badge bg-emerald-100 text-emerald-800">{t('orderingOpen')}</span>
               <span>
                 {t('closes', { date: formatDateTime(cycle.orderCutoffAt, locale) })} ·{' '}
-                <span className="font-medium text-slate-700">{timeUntil(cycle.orderCutoffAt)}</span>
+                <span className="font-medium text-slate-700">{(() => {
+                  const p = timeUntilParts(cycle.orderCutoffAt);
+                  if (p.closed) return t('timeLeftClosed');
+                  if (p.days > 0) return t('timeLeftDaysHours', { days: p.days, hrs: p.hrs });
+                  if (p.hrs > 0) return t('timeLeftHoursMinutes', { hrs: p.hrs, mins: p.mins });
+                  return t('timeLeftMinutes', { mins: p.mins });
+                })()}</span>
               </span>
             </>
           )}
@@ -171,12 +177,27 @@ export default async function MenuPage({
     include: { dish: { include: { restaurant: { select: { name: true, isHalal: true } } } } },
   });
 
-  const remaining = activeDayLocked
-    ? new Map<string, number | null>()
-    : await remainingCapacityMap(
-        menuItems.map((i) => ({ id: i.id, capacity: i.capacity })),
-        cart?.id,
-      );
+  const dishIds = menuItems.map((i) => i.dishId);
+
+  const [remaining, lovedRatingsRaw] = await Promise.all([
+    activeDayLocked
+      ? Promise.resolve(new Map<string, number | null>())
+      : remainingCapacityMap(
+          menuItems.map((i) => ({ id: i.id, capacity: i.capacity })),
+          cart?.id,
+        ),
+    dishIds.length > 0
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ? (prisma as any).dishRating.findMany({
+          where: { userId: user.id, dishId: { in: dishIds }, value: { gte: 4 } },
+          select: { dishId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const lovedDishIds = new Set<string>(
+    (lovedRatingsRaw as Array<{ dishId: string }>).map((r) => r.dishId),
+  );
 
   const dishes: MenuDish[] = menuItems.map((item) => ({
     menuItemId: item.id,
@@ -186,6 +207,11 @@ export default async function MenuPage({
     description: item.dish.description,
     imageUrl: item.dish.imageUrl,
     tags: decodeTags(item.dish.tags),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ratingAvg: (item.dish as any).ratingAvg ?? null,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ratingCount: (item.dish as any).ratingCount ?? 0,
+    userLoved: lovedDishIds.has(item.dishId),
     priceSen: employeePriceFor(item.priceSen, activeDay.serviceDate, rules, user.department),
     remaining: remaining.get(item.id) ?? null,
     orderStatus: orderStatusByMenuItemId.get(item.id) ?? null,

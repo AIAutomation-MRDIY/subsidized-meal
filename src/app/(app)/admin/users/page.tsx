@@ -23,6 +23,14 @@ const ROLE_STYLE: Record<string, string> = {
   USER: 'bg-slate-100 text-slate-700',
 };
 
+const ROLE_T_KEY: Record<string, string> = {
+  ADMIN: 'roleAdmin',
+  ANALYTICS: 'roleAnalytics',
+  FINANCE: 'roleFinance',
+  RECEPTION: 'roleReception',
+  USER: 'roleEmployee',
+};
+
 /**
  * Human-readable label for the authProvider column.
  * JOGET users sign in through the Joget iframe — showing "JOGET" raw is
@@ -164,7 +172,7 @@ export default async function UsersPage({
                   <th>{t('phone')}</th>
                   <th>{t('defaultDeliverySite')}</th>
                   <SortTh col="role" label={t('role')} />
-                  <th>Company</th>
+                  <th>{t('company')}</th>
                   <th>{t('signIn')}</th>
                   <SortTh col="lastSeen" label={t('lastSeen')} />
                   <th />
@@ -204,7 +212,13 @@ export default async function UsersPage({
                       )}
                     </td>
                     <td>
-                      <span className={`badge ${ROLE_STYLE[u.role]}`}>{ROLE_LABEL[u.role]}</span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {u.superAdmin ? (
+                          <span className="badge bg-purple-100 text-purple-800">{t('systemAdmin')}</span>
+                        ) : (
+                          <span className={`badge ${ROLE_STYLE[u.role]}`}>{t(ROLE_T_KEY[u.role] as any)}</span>
+                        )}
+                      </div>
                       {u.role === 'RECEPTION' ? (
                         <div className="mt-1 whitespace-nowrap text-xs text-slate-500">
                           {u.receptionSite ? u.receptionSite.name : t('receptionSiteBadgeAll')}
@@ -213,11 +227,11 @@ export default async function UsersPage({
                     </td>
                     <td className="text-xs text-slate-600">
                       {u.superAdmin ? (
-                        <span className="text-slate-400">Super Admin</span>
+                        <span className="text-slate-400">—</span>
                       ) : u.company ? (
                         u.company.name
                       ) : (
-                        <span className="text-amber-600">Not assigned</span>
+                        <span className="text-amber-600">{t('notAssigned')}</span>
                       )}
                     </td>
                     {/* Use human-readable label instead of raw enum value */}

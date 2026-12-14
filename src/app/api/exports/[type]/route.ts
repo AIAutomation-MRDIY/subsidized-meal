@@ -127,7 +127,7 @@ async function exportOrders(actorId: string, cycleId: string | null) {
       'Food total (RM)',
       'Company subsidy (RM)',
       'Staff paid (RM)',
-      'HitPay payment ID',
+      'Payment ID',
       'Payment method',
       'Paid at (UTC)',
     ],
@@ -181,8 +181,8 @@ async function exportPayments(actorId: string, cycleId: string | null) {
       'Amount charged (RM)',
       'Order net (RM)',
       'Currency',
-      'HitPay payment ID',
-      'HitPay request ID',
+      'Payment ID',
+      'Request ID',
       'Method',
       'Failure reason',
       'Created at (UTC)',
@@ -191,7 +191,7 @@ async function exportPayments(actorId: string, cycleId: string | null) {
   );
 
   await audit(actorId, 'export.payments', 'Payment', cycleId, { rows: rows.length });
-  return csvResponse('hitpay-reconciliation.csv', csv);
+  return csvResponse('payment-transactions.csv', csv);
 }
 
 async function exportSubsidy(actorId: string, weeksRaw: string | null) {
@@ -498,8 +498,8 @@ async function exportReconciliation(actorId: string, weeksRaw: string | null, cy
       'Staff paid (RM)',
       'Payment status',
       'Amount charged (RM)',
-      'HitPay payment ID',
-      'HitPay request ID',
+      'Payment ID',
+      'Request ID',
       'Payment method',
       'Failure reason',
       'Submitted at (UTC)',

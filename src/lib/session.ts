@@ -144,3 +144,18 @@ export async function assertCapability(capability: Capability): Promise<SessionU
   if (!user.superAdmin && !can(user.role, capability)) throw new Error('You do not have permission to do that.');
   return user;
 }
+
+/** Redirects to /forbidden for anyone who is not a superAdmin. */
+export async function requireSuperAdmin(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!user.superAdmin) redirect('/forbidden');
+  return user;
+}
+
+/** Throws instead of redirecting - for use inside server actions. */
+export async function assertSuperAdmin(): Promise<SessionUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Not signed in.');
+  if (!user.superAdmin) throw new Error('You do not have permission to do that.');
+  return user;
+}

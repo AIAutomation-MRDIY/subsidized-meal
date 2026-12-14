@@ -6,6 +6,7 @@ import { requireCapability } from '@/lib/session';
 import { formatDate, formatWeekRange, toDateKey } from '@/lib/cycle';
 import { formatSen } from '@/lib/money';
 import { PageHeader, Section, Alert } from '@/components/ui';
+import { getSiteSettings } from '@/lib/settings';
 import { BulkRefundForm } from './bulk-refund-form';
 import { BulkRefundFilters } from './bulk-refund-filters';
 
@@ -20,6 +21,8 @@ export default async function BulkRefundPage({
   const params = await searchParams;
   const t = await getTranslations('bulkRefund');
   const locale = await getLocale();
+  const { paymentGateway } = await getSiteSettings();
+  const gatewayName = paymentGateway === 'BETTERPAY' ? 'BetterPay' : 'HitPay';
 
   const failedRefundOrders = await prisma.order.findMany({
     where: { status: 'REFUND_FAILED' },
@@ -140,13 +143,12 @@ export default async function BulkRefundPage({
         </Link>
       </div>
 
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+      <PageHeader title={t('title')} subtitle={t('subtitle', { gateway: gatewayName })} />
 
       {failedRefundCount > 0 && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-900">
-            {failedRefundCount} order{failedRefundCount === 1 ? '' : 's'} failed to refund and need a manual retry.
-            Select the cycle containing the order below, then check and refund.
+            {t('failedRefundAlert', { count: failedRefundCount })}
           </p>
           <ul className="mt-3 divide-y divide-amber-100">
             {failedRefundOrders.map((o) => (

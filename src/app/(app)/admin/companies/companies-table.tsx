@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useState, useTransition } from 'react';
+import { useTranslations } from 'next-intl';
 import { toggleEntitlement, upsertCompany, addEntity, updateEntity } from './actions';
 
 type CompanyRow = {
@@ -19,18 +20,22 @@ type EntityRow = {
   id: string;
   code: string;
   name: string;
-  configured: boolean;
+  hitpayConfigured: boolean;
+  betterpayConfigured: boolean;
   companyCount: number;
 };
 
 export function CompaniesTable({
   companyRows,
   entityRows,
+  activeGateway,
 }: {
   companyRows: CompanyRow[];
   entityRows: EntityRow[];
+  activeGateway: 'HITPAY' | 'BETTERPAY';
 }) {
   const [, startTransition] = useTransition();
+  const t = useTranslations('companiesAdmin');
 
   // Sort state for entities table
   const [entitySort, setEntitySort] = useState<'code' | 'name' | 'companies'>('name');
@@ -134,8 +139,10 @@ export function CompaniesTable({
     const result = await updateEntity({
       id: entityId,
       name: String(fd.get('name') ?? ''),
-      hitpayApiKey: String(fd.get('hitpayApiKey') ?? '') || undefined,
-      hitpaySalt:   String(fd.get('hitpaySalt')   ?? '') || undefined,
+      hitpayApiKey:        String(fd.get('hitpayApiKey')        ?? '') || undefined,
+      hitpaySalt:          String(fd.get('hitpaySalt')          ?? '') || undefined,
+      betterpayApiKey:     String(fd.get('betterpayApiKey')     ?? '') || undefined,
+      betterpayMerchantId: String(fd.get('betterpayMerchantId') ?? '') || undefined,
     });
     setSaving(false);
     if (result.error) {
@@ -153,8 +160,10 @@ export function CompaniesTable({
     const result = await addEntity({
       code: String(fd.get('code') ?? ''),
       name: String(fd.get('name') ?? ''),
-      hitpayApiKey: String(fd.get('hitpayApiKey') ?? '') || undefined,
-      hitpaySalt:   String(fd.get('hitpaySalt')   ?? '') || undefined,
+      hitpayApiKey:        String(fd.get('hitpayApiKey')        ?? '') || undefined,
+      hitpaySalt:          String(fd.get('hitpaySalt')          ?? '') || undefined,
+      betterpayApiKey:     String(fd.get('betterpayApiKey')     ?? '') || undefined,
+      betterpayMerchantId: String(fd.get('betterpayMerchantId') ?? '') || undefined,
     });
     setSaving(false);
     if (result.error) {
@@ -171,9 +180,9 @@ export function CompaniesTable({
       <div>
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Entities</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('entitiesTitle')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Each entity maps to a HitPay account. Set env vars per entity; admin manages name and code.
+              {t('entitiesSubtitle', { gateway: activeGateway === 'HITPAY' ? 'HitPay' : 'BetterPay' })}
             </p>
           </div>
           <button
@@ -181,44 +190,60 @@ export function CompaniesTable({
             onClick={() => { setShowEntityForm((v) => !v); setEntityError(null); }}
             className="btn-secondary btn-sm"
           >
-            {showEntityForm ? 'Cancel' : '+ Add Entity'}
+            {showEntityForm ? t('cancelLabel') : t('addEntity')}
           </button>
         </div>
 
         {showEntityForm ? (
           <form onSubmit={handleAddEntity} className="card p-4 space-y-3 mb-4">
-            <h3 className="text-sm font-semibold text-slate-900">New Entity</h3>
+            <h3 className="text-sm font-semibold text-slate-900">{t('newEntity')}</h3>
             {entityError ? (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{entityError}</p>
             ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-xs font-medium text-slate-600">
-                Code <span className="text-red-500">*</span>
+                {t('code')} <span className="text-red-500">*</span>
                 <input name="code" className="input mt-1" placeholder="newentity" required
-                  pattern="[a-z0-9]+" title="Lowercase letters and numbers only" />
-                <span className="mt-0.5 block text-xs text-slate-400">Lowercase letters and numbers only.</span>
+                  pattern="[a-z0-9]+" title={t('codeTitleHint')} />
+                <span className="mt-0.5 block text-xs text-slate-400">{t('codeHint')}</span>
               </label>
               <label className="block text-xs font-medium text-slate-600">
-                Display Name <span className="text-red-500">*</span>
+                {t('displayName')} <span className="text-red-500">*</span>
                 <input name="name" className="input mt-1" placeholder="MR DIY New Entity" required />
               </label>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-medium text-slate-600">
-                HitPay API Key
-                <input name="hitpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
-              </label>
-              <label className="block text-xs font-medium text-slate-600">
-                HitPay Webhook Salt
-                <input name="hitpaySalt" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
-              </label>
+            <div className="mt-1 rounded-lg border border-slate-200 p-3 space-y-3">
+              <p className="text-xs font-semibold text-slate-700">{t('hitpayCredentials')}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-slate-600">
+                  {t('apiKey')}
+                  <input name="hitpayApiKey" type="password" className="input mt-1" placeholder={t('leaveBlankLater')} autoComplete="off" />
+                </label>
+                <label className="block text-xs font-medium text-slate-600">
+                  {t('webhookSalt')}
+                  <input name="hitpaySalt" type="password" className="input mt-1" placeholder={t('leaveBlankLater')} autoComplete="off" />
+                </label>
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3 space-y-3">
+              <p className="text-xs font-semibold text-slate-700">{t('betterpayCredentials')}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-slate-600">
+                  {t('apiKey')}
+                  <input name="betterpayApiKey" type="password" className="input mt-1" placeholder={t('leaveBlankLater')} autoComplete="off" />
+                </label>
+                <label className="block text-xs font-medium text-slate-600">
+                  {t('merchantId')}
+                  <input name="betterpayMerchantId" type="password" className="input mt-1" placeholder={t('leaveBlankLater')} autoComplete="off" />
+                </label>
+              </div>
             </div>
             <p className="text-xs text-slate-500">
-              Credentials are encrypted before saving. You can leave them blank now and add them later by editing the entity.
+              {t('credentialsEncryptedHint')}
             </p>
             <div className="flex justify-end">
               <button type="submit" disabled={saving} className="btn-primary">
-                {saving ? 'Saving…' : 'Save Entity'}
+                {saving ? t('saving') : t('saveEntity')}
               </button>
             </div>
           </form>
@@ -228,10 +253,10 @@ export function CompaniesTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <EntityTh col="code" label="Code" />
-                <EntityTh col="name" label="Name" />
-                <th className="px-4 py-3">HitPay Credentials</th>
-                <EntityTh col="companies" label="Companies" />
+                <EntityTh col="code" label={t('code')} />
+                <EntityTh col="name" label={t('name')} />
+                <th className="px-4 py-3">{t('paymentCredentials')}</th>
+                <EntityTh col="companies" label={t('companies')} />
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -239,7 +264,7 @@ export function CompaniesTable({
               {sortedEntities.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    No entities yet. Add one above.
+                    {t('noEntitiesYet')}
                   </td>
                 </tr>
               ) : sortedEntities.map((e) => (
@@ -248,17 +273,20 @@ export function CompaniesTable({
                     <td className="px-4 py-3 font-mono text-xs text-slate-700">{e.code}</td>
                     <td className="px-4 py-3 font-medium text-slate-900">{e.name}</td>
                     <td className="px-4 py-3">
-                      {e.configured ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Configured
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-red-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                          Not set
-                        </span>
-                      )}
+                      <div className="flex flex-col gap-1">
+                        <div className={`flex items-center gap-1.5 text-xs ${e.hitpayConfigured ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${e.hitpayConfigured ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                          HitPay
+                          {!e.hitpayConfigured && <span className="text-slate-400">{t('notSet')}</span>}
+                          {activeGateway === 'HITPAY' && <span className="rounded bg-amber-100 px-1 py-0.5 text-amber-700">{t('active')}</span>}
+                        </div>
+                        <div className={`flex items-center gap-1.5 text-xs ${e.betterpayConfigured ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${e.betterpayConfigured ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                          BetterPay
+                          {!e.betterpayConfigured && <span className="text-slate-400">{t('notSet')}</span>}
+                          {activeGateway === 'BETTERPAY' && <span className="rounded bg-amber-100 px-1 py-0.5 text-amber-700">{t('active')}</span>}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">{e.companyCount}</td>
                     <td className="px-4 py-3 text-right">
@@ -270,7 +298,7 @@ export function CompaniesTable({
                         }}
                         className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800"
                       >
-                        {editingEntityId === e.id ? 'Cancel' : 'Edit'}
+                        {editingEntityId === e.id ? t('cancelLabel') : t('editButton')}
                       </button>
                     </td>
                   </tr>
@@ -278,30 +306,54 @@ export function CompaniesTable({
                     <tr key={`${e.id}-edit`}>
                       <td colSpan={5} className="bg-slate-50 px-4 py-4">
                         <form onSubmit={(ev) => handleUpdateEntity(ev, e.id)} className="space-y-3">
-                          <h4 className="text-xs font-semibold text-slate-700">Edit Entity — {e.code}</h4>
+                          <h4 className="text-xs font-semibold text-slate-700">{t('editEntity', { code: e.code })}</h4>
                           {editEntityError && (
                             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{editEntityError}</p>
                           )}
-                          <div className="grid gap-3 sm:grid-cols-3">
+                          <div className="max-w-xs">
                             <label className="block text-xs font-medium text-slate-600">
-                              Display Name <span className="text-red-500">*</span>
+                              {t('displayName')} <span className="text-red-500">*</span>
                               <input name="name" defaultValue={e.name} className="input mt-1" required />
                             </label>
-                            <label className="block text-xs font-medium text-slate-600">
-                              New HitPay API Key
-                              <input name="hitpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
-                            </label>
-                            <label className="block text-xs font-medium text-slate-600">
-                              New HitPay Webhook Salt
-                              <input name="hitpaySalt" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
-                            </label>
+                          </div>
+                          <div className="rounded-lg border border-slate-200 p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">
+                              {t('hitpayCredentials')}
+                              {e.hitpayConfigured && <span className="ml-2 font-normal text-emerald-600">● {t('configured')}</span>}
+                            </p>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="block text-xs font-medium text-slate-600">
+                                {t('newApiKey')}
+                                <input name="hitpayApiKey" type="password" className="input mt-1" placeholder={t('leaveBlankKeep')} autoComplete="off" />
+                              </label>
+                              <label className="block text-xs font-medium text-slate-600">
+                                {t('newWebhookSalt')}
+                                <input name="hitpaySalt" type="password" className="input mt-1" placeholder={t('leaveBlankKeep')} autoComplete="off" />
+                              </label>
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-slate-200 p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">
+                              {t('betterpayCredentials')}
+                              {e.betterpayConfigured && <span className="ml-2 font-normal text-emerald-600">● {t('configured')}</span>}
+                            </p>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="block text-xs font-medium text-slate-600">
+                                {t('newApiKey')}
+                                <input name="betterpayApiKey" type="password" className="input mt-1" placeholder={t('leaveBlankKeep')} autoComplete="off" />
+                              </label>
+                              <label className="block text-xs font-medium text-slate-600">
+                                {t('newMerchantId')}
+                                <input name="betterpayMerchantId" type="password" className="input mt-1" placeholder={t('leaveBlankKeep')} autoComplete="off" />
+                              </label>
+                            </div>
                           </div>
                           <p className="text-xs text-slate-500">
-                            Leave both credential fields blank to keep the existing credentials. To rotate, enter both the new API key and salt.
+                            {t('keepCredentialsHint')}
                           </p>
                           <div className="flex justify-end">
                             <button type="submit" disabled={saving} className="btn-primary btn-sm">
-                              {saving ? 'Saving…' : 'Save Changes'}
+                              {saving ? t('saving') : t('saveChanges')}
                             </button>
                           </div>
                         </form>
@@ -319,9 +371,9 @@ export function CompaniesTable({
       <div>
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Companies</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('companiesTitle')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Each company maps to one entity. Entitlement controls whether employees can order.
+              {t('companiesSubtitle')}
             </p>
           </div>
           <button
@@ -329,54 +381,57 @@ export function CompaniesTable({
             onClick={() => { setShowCompanyForm((v) => !v); setCompanyError(null); }}
             className="btn-primary"
           >
-            {showCompanyForm ? 'Cancel' : '+ Add Company'}
+            {showCompanyForm ? t('cancelLabel') : t('addCompany')}
           </button>
         </div>
 
         {showCompanyForm ? (
           <form onSubmit={handleAddCompany} className="card p-4 space-y-3 mb-4">
-            <h3 className="text-sm font-semibold text-slate-900">New Company</h3>
+            <h3 className="text-sm font-semibold text-slate-900">{t('newCompany')}</h3>
             {companyError ? (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{companyError}</p>
             ) : null}
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block text-xs font-medium text-slate-600">
-                Code <span className="text-red-500">*</span>
+                {t('code')} <span className="text-red-500">*</span>
                 <input name="code" className="input mt-1" placeholder="MRD-RET" required />
               </label>
               <label className="block text-xs font-medium text-slate-600">
-                Company Name <span className="text-red-500">*</span>
+                {t('companyName')} <span className="text-red-500">*</span>
                 <input name="name" className="input mt-1" placeholder="MR DIY Retail Sdn Bhd" required />
               </label>
               <label className="block text-xs font-medium text-slate-600">
-                Entity <span className="text-red-500">*</span>
+                {t('entity')} <span className="text-red-500">*</span>
                 <select name="entityId" className="input mt-1" required>
-                  <option value="">Select entity…</option>
-                  {entityRows.map((e) => (
-                    <option key={e.id} value={e.code}>
-                      {e.name}{!e.configured ? ' ⚠ no HitPay key' : ''}
-                    </option>
-                  ))}
+                  <option value="">{t('selectEntity')}</option>
+                  {entityRows.map((e) => {
+                    const activeOk = activeGateway === 'HITPAY' ? e.hitpayConfigured : e.betterpayConfigured;
+                    return (
+                      <option key={e.id} value={e.code}>
+                        {e.name}{!activeOk ? ` ⚠ ${t('noPaymentKey')}` : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block text-xs font-medium text-slate-600">
-                Bank Name
+                {t('bankName')}
                 <input name="bankName" className="input mt-1" placeholder="Maybank" />
               </label>
               <label className="block text-xs font-medium text-slate-600">
-                Account Name
+                {t('accountName')}
                 <input name="bankAccountName" className="input mt-1" placeholder="MR DIY Retail Sdn Bhd" />
               </label>
               <label className="block text-xs font-medium text-slate-600">
-                Account Number
+                {t('accountNumber')}
                 <input name="bankAccountNumber" className="input mt-1" placeholder="1234567890" />
               </label>
             </div>
             <div className="flex justify-end">
               <button type="submit" disabled={saving} className="btn-primary">
-                {saving ? 'Saving…' : 'Save Company'}
+                {saving ? t('saving') : t('saveCompany')}
               </button>
             </div>
           </form>
@@ -386,11 +441,11 @@ export function CompaniesTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <CompanyTh col="code" label="Code" />
-                <CompanyTh col="name" label="Company Name" />
-                <CompanyTh col="entity" label="Entity" />
-                <th className="px-4 py-3">Bank Account</th>
-                <CompanyTh col="status" label="Entitlement" />
+                <CompanyTh col="code" label={t('code')} />
+                <CompanyTh col="name" label={t('companyName')} />
+                <CompanyTh col="entity" label={t('entity')} />
+                <th className="px-4 py-3">{t('bankAccount')}</th>
+                <CompanyTh col="status" label={t('entitlement')} />
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -398,7 +453,7 @@ export function CompaniesTable({
               {sortedCompanies.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                    No companies yet. Add one above.
+                    {t('noCompaniesYet')}
                   </td>
                 </tr>
               ) : sortedCompanies.map((row) => (
@@ -418,7 +473,7 @@ export function CompaniesTable({
                   </td>
                   <td className="px-4 py-3">
                     <span className={`badge ${row.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
-                      {row.enabled ? 'Enabled' : 'Disabled'}
+                      {row.enabled ? t('enabled') : t('disabled')}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -427,7 +482,7 @@ export function CompaniesTable({
                       onClick={() => toggle(row.id, row.enabled)}
                       className={`text-xs font-medium underline underline-offset-2 ${row.enabled ? 'text-red-600 hover:text-red-800' : 'text-emerald-600 hover:text-emerald-800'}`}
                     >
-                      {row.enabled ? 'Disable' : 'Enable'}
+                      {row.enabled ? t('disable') : t('enable')}
                     </button>
                   </td>
                 </tr>

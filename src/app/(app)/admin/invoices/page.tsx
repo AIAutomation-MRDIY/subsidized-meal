@@ -6,7 +6,7 @@ import { requireUser } from '@/lib/session';
 import { can } from '@/lib/rbac';
 import { formatSen } from '@/lib/money';
 import { formatWeekRange } from '@/lib/cycle';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { PageHeader, Section, EmptyState, StatusBadge } from '@/components/ui';
 import { Pagination, parsePage } from '@/components/pagination';
 import { InvoiceUploadDialog } from './invoice-dialogs';
@@ -14,13 +14,6 @@ import { InvoiceUploadDialog } from './invoice-dialogs';
 export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 25;
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Pending',
-  APPROVED: 'Approved',
-  PAID: 'Paid',
-  DISPUTED: 'Disputed',
-};
 
 const STATUS_BADGE_CLASS: Record<string, string> = {
   PENDING:  'bg-amber-100 text-amber-800',
@@ -51,7 +44,15 @@ export default async function AdminInvoicesPage({
 
   const params = await searchParams;
   const locale = await getLocale();
+  const t = await getTranslations('invoicesAdmin');
   const page = parsePage(params.page);
+
+  const STATUS_LABEL: Record<string, string> = {
+    PENDING: t('statusPending'),
+    APPROVED: t('statusApproved'),
+    PAID: t('statusPaid'),
+    DISPUTED: t('statusDisputed'),
+  };
 
   const selectedYear = params.year ?? '';
   const selectedCycleId = params.cycle ?? '';
@@ -175,8 +176,8 @@ export default async function AdminInvoicesPage({
   return (
     <>
       <PageHeader
-        title="Vendor Invoices"
-        subtitle="Upload and track invoices from restaurants by service week"
+        title={t('title')}
+        subtitle={t('subtitle')}
         action={canUpload ? (
           <InvoiceUploadDialog cycles={cycles} restaurants={restaurants} companies={companies} locale={locale} />
         ) : undefined}
@@ -185,19 +186,19 @@ export default async function AdminInvoicesPage({
       {/* ── Summary cards ─────────────────────────────────────────────── */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-          <p className="text-xs text-slate-500">Total Invoiced</p>
+          <p className="text-xs text-slate-500">{t('totalInvoiced')}</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{formatSen(totalAmount)}</p>
-          <p className="text-xs text-slate-400">{total} invoice{total !== 1 ? 's' : ''}</p>
+          <p className="text-xs text-slate-400">{t('invoiceCount', { count: total })}</p>
         </div>
         <div className={`rounded-xl border px-5 py-4 ${pendingCount > 0 ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white'}`}>
-          <p className="text-xs text-slate-500">Awaiting Review</p>
+          <p className="text-xs text-slate-500">{t('awaitingReview')}</p>
           <p className={`mt-1 text-2xl font-semibold ${pendingCount > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
             {formatSen(pendingAmount)}
           </p>
-          <p className="text-xs text-slate-400">{pendingCount} pending</p>
+          <p className="text-xs text-slate-400">{t('pendingCount', { count: pendingCount })}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-          <p className="text-xs text-slate-500">Status Breakdown</p>
+          <p className="text-xs text-slate-500">{t('statusBreakdown')}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {summary.map((g) => (
               <span
@@ -207,24 +208,24 @@ export default async function AdminInvoicesPage({
                 {STATUS_LABEL[g.status] ?? g.status}: {g._count._all}
               </span>
             ))}
-            {summary.length === 0 && <span className="text-xs text-slate-400">No invoices</span>}
+            {summary.length === 0 && <span className="text-xs text-slate-400">{t('noInvoices')}</span>}
           </div>
         </div>
       </div>
 
       <Section
-        title={`${total} Invoice${total !== 1 ? 's' : ''}`}
-        description="Filter by week, restaurant or status. Click View to open the full invoice."
+        title={t('sectionTitle', { count: total })}
+        description={t('sectionDescription')}
         action={
           <form method="get" className="flex flex-wrap items-center gap-2">
             <select name="year" defaultValue={selectedYear} className="input !w-24 !py-1 text-xs">
-              <option value="">All years</option>
+              <option value="">{t('allYears')}</option>
               {years.map((y) => (
                 <option key={y} value={String(y)}>{y}</option>
               ))}
             </select>
             <select name="cycle" defaultValue={selectedCycleId} className="input !w-44 !py-1 text-xs">
-              <option value="">All weeks</option>
+              <option value="">{t('allWeeks')}</option>
               {cycles.map((c) => (
                 <option key={c.id} value={c.id}>
                   {formatWeekRange(c.serviceWeekStart, locale)}
@@ -232,28 +233,28 @@ export default async function AdminInvoicesPage({
               ))}
             </select>
             <select name="restaurant" defaultValue={selectedRestaurantId} className="input !w-40 !py-1 text-xs">
-              <option value="">All restaurants</option>
+              <option value="">{t('allRestaurants')}</option>
               {restaurants.map((r) => (
                 <option key={r.id} value={r.id}>{r.name}</option>
               ))}
             </select>
             <select name="status" defaultValue={selectedStatus} className="input !w-32 !py-1 text-xs">
-              <option value="">All statuses</option>
+              <option value="">{t('allStatuses')}</option>
               {Object.entries(STATUS_LABEL).map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
               ))}
             </select>
-            <button type="submit" className="btn-secondary btn-sm">Filter</button>
+            <button type="submit" className="btn-secondary btn-sm">{t('filter')}</button>
             {Object.keys(filterParams).length > 0 && (
-              <a href="/admin/invoices" className="text-xs text-slate-400 hover:text-slate-600">Clear</a>
+              <a href="/admin/invoices" className="text-xs text-slate-400 hover:text-slate-600">{t('clear')}</a>
             )}
           </form>
         }
       >
         {invoices.length === 0 ? (
           <EmptyState
-            title="No invoices found"
-            hint="Upload an invoice using the button above, or try clearing your filters."
+            title={t('noInvoicesFound')}
+            hint={t('noInvoicesHint')}
           />
         ) : (
           <>
@@ -261,13 +262,13 @@ export default async function AdminInvoicesPage({
               <table className="table">
                 <thead>
                   <tr>
-                    <SortTh col="restaurant" label="Restaurant" />
-                    <SortTh col="week" label="Service Week" />
-                    <th>Entity</th>
-                    <SortTh col="invoiceNo" label="Invoice No." />
-                    <SortTh col="amount" label="Amount" className="num" />
-                    <SortTh col="status" label="Status" />
-                    <SortTh col="uploadedBy" label="Uploaded By" />
+                    <SortTh col="restaurant" label={t('colRestaurant')} />
+                    <SortTh col="week" label={t('colServiceWeek')} />
+                    <th>{t('colEntity')}</th>
+                    <SortTh col="invoiceNo" label={t('colInvoiceNo')} />
+                    <SortTh col="amount" label={t('colAmount')} className="num" />
+                    <SortTh col="status" label={t('colStatus')} />
+                    <SortTh col="uploadedBy" label={t('colUploadedBy')} />
                     <th />
                   </tr>
                 </thead>
@@ -298,7 +299,7 @@ export default async function AdminInvoicesPage({
                           href={`/admin/invoices/${inv.id}`}
                           className="text-xs text-brand-700 hover:underline"
                         >
-                          View
+                          {t('viewLink')}
                         </Link>
                       </td>
                     </tr>
