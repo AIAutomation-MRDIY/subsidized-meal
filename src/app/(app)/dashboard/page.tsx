@@ -9,6 +9,11 @@ import { PageHeader, Section, EmptyState, StatusBadge } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata() {
+  const t = await getTranslations('dashboard');
+  return { title: t('title') };
+}
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -106,6 +111,13 @@ export default async function DashboardPage({
   const topRestaurants = [...restaurantMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const topDishes = [...dishMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
+  const monthOptions = Array.from({ length: 24 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - i, 1));
+    const value = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return { value, label };
+  });
+
   return (
     <>
       <PageHeader
@@ -113,13 +125,15 @@ export default async function DashboardPage({
         subtitle={user.name}
         action={
           <form method="get" className="flex items-center gap-2">
-            <input
-              type="month"
+            <select
               name="month"
               defaultValue={selectedMonth}
-              max={currentMonth}
-              className="input !w-36 !py-1 text-xs"
-            />
+              className="input !w-44 !py-1 text-xs"
+            >
+              {monthOptions.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
             <button type="submit" className="btn-secondary btn-sm">
               {t('view')}
             </button>
@@ -133,16 +147,16 @@ export default async function DashboardPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-amber-900">
-                Ordering is open — {formatWeekRange(activeCycle.serviceWeekStart, locale)}
+                {t('orderingOpenBanner', { week: formatWeekRange(activeCycle.serviceWeekStart, locale) })}
               </p>
               {activeCycle.orderCutoffAt ? (
                 <p className="mt-0.5 text-xs text-amber-700">
-                  Closes {formatDateTime(activeCycle.orderCutoffAt, locale)}
+                  {t('closesAt', { date: formatDateTime(activeCycle.orderCutoffAt, locale) })}
                 </p>
               ) : null}
             </div>
             <Link href="/menu" className="btn-primary btn-sm shrink-0">
-              Order Now
+              {t('orderNow')}
             </Link>
           </div>
         </div>
@@ -150,9 +164,9 @@ export default async function DashboardPage({
 
       {/* ── Upcoming meals + Recent orders ────────────────────────────────── */}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
-        <Section title="Upcoming Meals" action={<Link href="/my-meals" className="text-xs text-brand-600 hover:underline">View All</Link>}>
+        <Section title={t('upcomingMeals')} action={<Link href="/my-meals" className="text-xs text-brand-600 hover:underline">{t('viewAll')}</Link>}>
           {upcomingItems.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-slate-500">No upcoming meals scheduled.</p>
+            <p className="px-5 py-4 text-sm text-slate-500">{t('noUpcomingMeals')}</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {upcomingItems.map((item) => {
@@ -190,9 +204,9 @@ export default async function DashboardPage({
           )}
         </Section>
 
-        <Section title="Recent Orders" action={<Link href="/orders" className="text-xs text-brand-600 hover:underline">View All</Link>}>
+        <Section title={t('recentOrders')} action={<Link href="/orders" className="text-xs text-brand-600 hover:underline">{t('viewAll')}</Link>}>
           {recentOrders.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-slate-500">No orders yet.</p>
+            <p className="px-5 py-4 text-sm text-slate-500">{t('noRecentOrders')}</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {recentOrders.map((o) => (

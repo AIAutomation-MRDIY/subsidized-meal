@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { formatDate, formatDateTime } from '@/lib/cycle';
 import { StarPicker } from './star-picker';
 
@@ -20,12 +21,12 @@ export type MealRow = {
 
 type SortCol = 'date' | 'dish' | 'restaurant' | 'orderDate' | 'paymentDate' | 'status' | 'confirmedDate' | 'rating';
 
-const STATUS_BADGE: Record<number, { label: string; cls: string }> = {
-  1: { label: 'Upcoming',  cls: 'bg-blue-100 text-blue-700' },
-  2: { label: 'Confirmed', cls: 'bg-emerald-100 text-emerald-700' },
-  3: { label: 'Auto',      cls: 'bg-slate-100 text-slate-600' },
-  4: { label: 'Pending',   cls: 'bg-amber-100 text-amber-700' },
-  5: { label: 'Missing',   cls: 'bg-red-100 text-red-700' },
+const STATUS_CLS: Record<number, string> = {
+  1: 'bg-blue-100 text-blue-700',
+  2: 'bg-emerald-100 text-emerald-700',
+  3: 'bg-slate-100 text-slate-600',
+  4: 'bg-amber-100 text-amber-700',
+  5: 'bg-red-100 text-red-700',
 };
 
 function getStatusNum(row: MealRow, todayKey: string): number {
@@ -67,8 +68,17 @@ export function MealsTable({
   todayKey: string;
   locale: string;
 }) {
+  const t = useTranslations('myMeals');
   const [sort, setSort] = useState<SortCol>('date');
   const [dir, setDir] = useState<'asc' | 'desc'>('asc');
+
+  const statusLabel = (sn: number) => ({
+    1: t('statusUpcoming'),
+    2: t('statusConfirmed'),
+    3: t('statusAuto'),
+    4: t('statusPending'),
+    5: t('statusMissing'),
+  }[sn] ?? '');
 
   function handleSort(col: SortCol) {
     if (sort === col) {
@@ -104,20 +114,20 @@ export function MealsTable({
       <table className="table">
         <thead>
           <tr>
-            <Th col="date" label="Meal Date" />
-            <Th col="dish" label="Dish" />
-            <Th col="restaurant" label="Restaurant" />
-            <Th col="orderDate" label="Order Date" />
-            <Th col="paymentDate" label="Payment Date" />
-            <Th col="status" label="Status" />
-            <Th col="confirmedDate" label="Receive Confirmation Date" />
-            <Th col="rating" label="Rating" />
+            <Th col="date" label={t('colMealDate')} />
+            <Th col="dish" label={t('colDish')} />
+            <Th col="restaurant" label={t('colRestaurant')} />
+            <Th col="orderDate" label={t('colOrderDate')} />
+            <Th col="paymentDate" label={t('colPaymentDate')} />
+            <Th col="status" label={t('colStatus')} />
+            <Th col="confirmedDate" label={t('colConfirmedDate')} />
+            <Th col="rating" label={t('colRating')} />
           </tr>
         </thead>
         <tbody>
           {sorted.map((row) => {
             const sn = getStatusNum(row, todayKey);
-            const { label, cls } = STATUS_BADGE[sn];
+            const cls = STATUS_CLS[sn];
             return (
               <tr key={row.id}>
                 <td className="whitespace-nowrap text-slate-700">
@@ -132,7 +142,7 @@ export function MealsTable({
                   {row.paidAt ? formatDateTime(new Date(row.paidAt), locale) : '—'}
                 </td>
                 <td>
-                  <span className={`badge ${cls}`}>{label}</span>
+                  <span className={`badge ${cls}`}>{statusLabel(sn)}</span>
                 </td>
                 <td className="whitespace-nowrap text-xs text-slate-500">
                   {row.receivedAt ? formatDateTime(new Date(row.receivedAt), locale) : '—'}

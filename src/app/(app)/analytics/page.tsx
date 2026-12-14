@@ -189,10 +189,10 @@ export default async function AnalyticsPage({
       {walletsWithBalance.length > 0 && (
         <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
           <div className="mb-3 flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-700">HitPay Wallet</h2>
+            <h2 className="text-sm font-semibold text-slate-700">{t('walletTitle')}</h2>
             {walletsWithBalance.some((e) => e.mode !== 'live') && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                Sandbox
+                {t('walletSandbox')}
               </span>
             )}
           </div>
@@ -204,19 +204,19 @@ export default async function AnalyticsPage({
                 )}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <p className="text-xs text-slate-500">Available</p>
+                    <p className="text-xs text-slate-500">{t('walletAvailable')}</p>
                     <p className="mt-0.5 text-lg font-semibold text-emerald-700">
                       RM {e.balance!.available.toFixed(2)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Pending</p>
+                    <p className="text-xs text-slate-500">{t('walletPending')}</p>
                     <p className="mt-0.5 text-lg font-semibold text-amber-600">
                       RM {e.balance!.pending.toFixed(2)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Reserve</p>
+                    <p className="text-xs text-slate-500">{t('walletReserve')}</p>
                     <p className="mt-0.5 text-lg font-semibold text-slate-700">
                       RM {e.balance!.reserve.toFixed(2)}
                     </p>
@@ -225,7 +225,7 @@ export default async function AnalyticsPage({
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-slate-400">Live from HitPay · Refreshes on every page load</p>
+          <p className="mt-3 text-xs text-slate-400">{t('walletLiveHint')}</p>
         </div>
       )}
 
@@ -235,7 +235,7 @@ export default async function AnalyticsPage({
           title={t('noOrdersInRange')}
           hint={
             activeEntity
-              ? `No paid orders found for ${activeEntityName} in the last ${weeks} weeks.`
+              ? t('noOrdersForEntity', { entity: activeEntityName, weeks })
               : t('noOrdersInRangeHint')
           }
         />
@@ -353,25 +353,25 @@ export default async function AnalyticsPage({
 
           {/* ── Top rated dishes (all-time) ──────────────────────────── */}
           <Section
-            title="Top Rated Dishes"
+            title={t('topRatedTitle')}
             description={topRatedDishes.length > 0
               ? weeks === 0
-                ? 'All-time highest-rated, by staff ratings'
-                : `Last ${weeks} weeks of service · highest-rated, by staff ratings`
+                ? t('topRatedAllTime')
+                : t('topRatedWeeks', { weeks })
               : undefined}
           >
             {topRatedDishes.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-slate-400">No ratings yet — ratings appear here once staff start rating their meals.</p>
+              <p className="px-5 py-6 text-sm text-slate-400">{t('noRatingsYet')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="table">
                   <thead>
                     <tr>
                       <th className="w-6">#</th>
-                      <th>Dish</th>
-                      <th>Restaurant</th>
-                      <th className="text-center">Avg Rating</th>
-                      <th className="text-center">Ratings</th>
+                      <th>{t('dishCol')}</th>
+                      <th>{t('restaurantCol')}</th>
+                      <th className="text-center">{t('avgRating')}</th>
+                      <th className="text-center">{t('ratingsCol')}</th>
                     </tr>
                   </thead>
                   <tbody>

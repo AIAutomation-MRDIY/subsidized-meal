@@ -14,7 +14,7 @@ import './globals.css';
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   return {
-    title: settings.siteName,
+    title: { default: settings.siteName, template: `%s | ${settings.siteName}` },
     description: 'Weekly staff meal planning and ordering',
     icons: { icon: settings.faviconUrl },
   };

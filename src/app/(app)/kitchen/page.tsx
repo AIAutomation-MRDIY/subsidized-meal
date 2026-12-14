@@ -162,11 +162,11 @@ export default async function KitchenPage({
               href={`/api/exports/admin-orders?cycle=${selected.id}`}
               className="btn-secondary btn-sm"
             >
-              Admin Weekly Excel
+              {t('adminWeeklyExcel')}
             </a>
             <div className="relative ml-2 border-l pl-2 group">
               <button className="btn-secondary btn-sm flex items-center gap-1">
-                Vendor Excel
+                {t('vendorExcel')}
                 <svg className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
@@ -196,7 +196,7 @@ export default async function KitchenPage({
       {notReceivedToday.length > 0 && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4">
           <p className="mb-2 text-sm font-semibold text-red-800">
-            {notReceivedToday.length} employee{notReceivedToday.length !== 1 ? 's' : ''} reported not receiving their meal today
+            {t('notReceivedAlert', { count: notReceivedToday.length })}
           </p>
           <ul className="space-y-1">
             {notReceivedToday.map((item) => (
@@ -297,17 +297,17 @@ export default async function KitchenPage({
                                 <tr key={`${rowKey}-expanded`}>
                                   <td colSpan={5} className="border-t-0 bg-slate-50 px-6 pb-4 pt-2">
                                     {expandedEmployees.length === 0 ? (
-                                      <p className="text-xs text-slate-400">No employees found.</p>
+                                      <p className="text-xs text-slate-400">{t('noEmployeesFound')}</p>
                                     ) : (
                                       <table className="w-full text-xs">
                                         <thead>
                                           <tr className="border-b border-slate-200 text-slate-500">
                                             <th className="py-1.5 text-left font-medium">#</th>
-                                            <th className="py-1.5 text-left font-medium">Name</th>
-                                            <th className="py-1.5 text-left font-medium">Staff ID</th>
-                                            <th className="py-1.5 text-left font-medium">Department</th>
-                                            <th className="py-1.5 text-left font-medium">Delivery Site</th>
-                                            <th className="py-1.5 text-left font-medium">Status</th>
+                                            <th className="py-1.5 text-left font-medium">{t('expandedColName')}</th>
+                                            <th className="py-1.5 text-left font-medium">{t('expandedColStaffId')}</th>
+                                            <th className="py-1.5 text-left font-medium">{t('expandedColDept')}</th>
+                                            <th className="py-1.5 text-left font-medium">{t('expandedColSite')}</th>
+                                            <th className="py-1.5 text-left font-medium">{t('expandedColStatus')}</th>
                                           </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
@@ -319,9 +319,9 @@ export default async function KitchenPage({
                                               <td className="py-1.5 text-slate-500">{emp.department ?? '—'}</td>
                                               <td className="py-1.5 text-slate-500">{emp.deliverySiteName}</td>
                                               <td className="py-1.5">
-                                                {emp.status === 'confirmed' && <span className="text-emerald-600 font-medium">Confirmed</span>}
-                                                {emp.status === 'not-received' && <span className="text-red-600 font-medium">Not Received</span>}
-                                                {emp.status === 'pending' && <span className="text-amber-600 font-medium">Pending</span>}
+                                                {emp.status === 'confirmed' && <span className="text-emerald-600 font-medium">{t('statusConfirmed')}</span>}
+                                                {emp.status === 'not-received' && <span className="text-red-600 font-medium">{t('statusNotReceived')}</span>}
+                                                {emp.status === 'pending' && <span className="text-amber-600 font-medium">{t('statusPending')}</span>}
                                               </td>
                                             </tr>
                                           ))}

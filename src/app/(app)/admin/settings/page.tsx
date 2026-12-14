@@ -89,7 +89,7 @@ export default async function SettingsPage({
 
       {justSaved ? (
         <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          Settings saved successfully.
+          {t('savedSuccessfully')}
         </div>
       ) : null}
 
@@ -169,8 +169,8 @@ export default async function SettingsPage({
       {/* ── Ordering settings ───────────────────────────────────────────── */}
       <div className="mt-6">
         <Section
-          title="Ordering"
-          description="Controls that affect how employee meal orders are processed."
+          title={t('orderingTitle')}
+          description={t('orderingDesc')}
         >
           {/*
             Plain form action (not ActionForm) so the page fully reloads after
@@ -188,7 +188,7 @@ export default async function SettingsPage({
 
             <div className="max-w-xs">
               <label className="label" htmlFor="mealReceiptCutoffHour">
-                Auto-confirm time
+                {t('autoConfirmLabel')}
               </label>
               <select
                 id="mealReceiptCutoffHour"
@@ -203,16 +203,14 @@ export default async function SettingsPage({
                 ))}
               </select>
               <p className="mt-1 text-xs text-slate-500">
-                Employees who haven&rsquo;t confirmed their meal by this time will be
-                automatically marked as received. Currently{' '}
-                <strong>{formatCutoffHour(cutoffHour)}</strong>. Takes effect immediately.
+                {t('autoConfirmHint', { time: formatCutoffHour(cutoffHour) })}
               </p>
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="maxMealsPerDay">
-                  Max meals per employee per day
+                  {t('maxMealsLabel')}
                 </label>
                 <input
                   id="maxMealsPerDay"
@@ -225,8 +223,7 @@ export default async function SettingsPage({
                   required
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  How many subsidised meals one employee may order per service day.
-                  Currently <strong>{maxMealsPerDay}</strong>. Takes effect immediately.
+                  {t('maxMealsHint', { count: maxMealsPerDay })}
                 </p>
               </div>
             </div>
@@ -243,8 +240,8 @@ export default async function SettingsPage({
       {/* ── Payment Gateway ─────────────────────────────────────────────────── */}
       <div className="mt-6">
         <Section
-          title="Payment Gateway"
-          description="Select the payment gateway used at checkout for all entities. Each entity must have its own credentials configured in Admin → Companies → Entities."
+          title={t('paymentGatewayTitle')}
+          description={t('paymentGatewayDesc')}
         >
           <form action={updateSiteSettingsPlain} className="p-5">
             <input type="hidden" name="siteName" value={settings.siteName} />
@@ -255,7 +252,7 @@ export default async function SettingsPage({
             <input type="hidden" name="selfCancelEnabled" value={selfCancelEnabled ? 'true' : 'false'} />
 
             <div className="max-w-xs">
-              <label className="label" htmlFor="paymentGateway">Active gateway</label>
+              <label className="label" htmlFor="paymentGateway">{t('paymentGatewayActiveLabel')}</label>
               <select
                 id="paymentGateway"
                 name="paymentGateway"
@@ -266,7 +263,7 @@ export default async function SettingsPage({
                 <option value="BETTERPAY">BetterPay</option>
               </select>
               <p className="mt-1 text-xs text-slate-500">
-                Changing this takes effect immediately for all new checkouts. Make sure all entities have credentials configured for the selected gateway before switching.
+                {t('paymentGatewayHint')}
               </p>
             </div>
 

@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+
 import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { PageHeader } from '@/components/ui';
@@ -9,6 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function CompaniesPage() {
   await requireCapability('settings:manage');
+  const t = await getTranslations('companiesAdmin');
 
   const [companies, entities, settings] = await Promise.all([
     prisma.companyInfo.findMany({
@@ -46,8 +49,8 @@ export default async function CompaniesPage() {
   return (
     <>
       <PageHeader
-        title="Companies & Entities"
-        subtitle={`${companies.length} ${companies.length === 1 ? 'company' : 'companies'}, ${entities.length} ${entities.length === 1 ? 'entity' : 'entities'}`}
+        title={t('pageTitle')}
+        subtitle={t('pageSubtitle', { companies: companies.length, entities: entities.length })}
       />
       <CompaniesTable companyRows={companyRows} entityRows={entityRows} activeGateway={settings.paymentGateway} />
     </>

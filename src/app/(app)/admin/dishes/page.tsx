@@ -147,7 +147,7 @@ export default async function DishesPage({
                       <SortTh col="restaurant" label={t('restaurant')} />
                       <SortTh col="category" label={t('category')} />
                       <SortTh col="price" label={t('price')} className="num" />
-                      <SortTh col="rating" label="Rating" />
+                      <SortTh col="rating" label={t('rating')} />
                       <SortTh col="status" label={c('status')} />
                       <th />
                     </tr>
@@ -195,7 +195,7 @@ export default async function DishesPage({
                               <span className="text-xs text-slate-400">({(d as any).ratingCount})</span>
                             </span>
                           ) : (
-                            <span className="text-slate-300 text-xs">No ratings</span>
+                            <span className="text-slate-300 text-xs">{t('noRatings')}</span>
                           )}
                         </td>
                         <td>

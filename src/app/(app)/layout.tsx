@@ -95,13 +95,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/admin/restaurants', label: t('restaurants') },
         { href: '/admin/delivery-sites', label: t('deliverySites') },
         { href: '/admin/dishes', label: t('dishesPrices') },
-        { href: '/admin/invoices', label: 'Vendor Invoices' },
+        { href: '/admin/invoices', label: t('vendorInvoices') },
         { href: '/admin/subsidies', label: t('subsidies') },
         { href: '/admin/users', label: t('usersRoles') },
         { href: '/admin/bulk-refund', label: t('bulkRefund') },
-        { href: '/admin/companies', label: 'Companies' },
+        { href: '/admin/companies', label: t('companies') },
         { href: '/admin/settings', label: t('settings') },
-        { href: '/admin/audit', label: 'Audit Log' },
+        { href: '/admin/audit', label: t('auditLog') },
       ],
     });
     groups.push({
@@ -110,7 +110,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/analytics', label: t('analytics') },
         { href: '/finance', label: t('finance') },
         { href: '/kitchen', label: t('kitchenCounts'), badge: kitchenBadge },
-        { href: '/receipt', label: 'Receipt Confirmation' },
+        { href: '/receipt', label: t('receiptConfirmation') },
       ],
     });
     groups.push({
@@ -140,15 +140,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             { href: '/admin/delivery-sites', label: t('deliverySites') },
             { href: '/admin/dishes', label: t('dishesPrices') },
           ] : []),
-          ...(can(user.role, 'invoice:manage') ? [{ href: '/admin/invoices', label: 'Vendor Invoices' }] : []),
+          ...(can(user.role, 'invoice:manage') ? [{ href: '/admin/invoices', label: t('vendorInvoices') }] : []),
           ...(can(user.role, 'subsidy:manage') ? [{ href: '/admin/subsidies', label: t('subsidies') }] : []),
           ...(can(user.role, 'users:manage') ? [{ href: '/admin/users', label: t('usersRoles') }] : []),
           { href: '/admin/bulk-refund', label: t('bulkRefund') },
           ...(can(user.role, 'settings:manage') ? [
-            { href: '/admin/companies', label: 'Companies' },
+            { href: '/admin/companies', label: t('companies') },
             { href: '/admin/settings', label: t('settings') },
           ] : []),
-          ...(can(user.role, 'audit:view') ? [{ href: '/admin/audit', label: 'Audit Log' }] : []),
+          ...(can(user.role, 'audit:view') ? [{ href: '/admin/audit', label: t('auditLog') }] : []),
         ],
       });
     }
@@ -156,13 +156,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     if (can(user.role, 'analytics:view')) insights.items.push({ href: '/analytics', label: t('analytics') });
     if (can(user.role, 'finance:view')) insights.items.push({ href: '/finance', label: t('finance') });
     if ((can(user.role, 'invoice:manage') || can(user.role, 'invoice:pay')) && !can(user.role, 'menu:plan'))
-      insights.items.push({ href: '/admin/invoices', label: 'Vendor Invoices' });
+      insights.items.push({ href: '/admin/invoices', label: t('vendorInvoices') });
     if (can(user.role, 'audit:view') && !can(user.role, 'menu:plan'))
-      insights.items.push({ href: '/admin/audit', label: 'Audit Log' });
+      insights.items.push({ href: '/admin/audit', label: t('auditLog') });
     if (can(user.role, 'kitchen:view'))
       insights.items.push({ href: '/kitchen', label: t('kitchenCounts'), badge: kitchenBadge });
     if (can(user.role, 'analytics:view'))
-      insights.items.push({ href: '/receipt', label: 'Receipt Confirmation' });
+      insights.items.push({ href: '/receipt', label: t('receiptConfirmation') });
     if (insights.items.length) groups.push(insights);
     if (can(user.role, 'delivery:confirm')) {
       groups.push({
@@ -173,8 +173,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   groups.push({
-    heading: 'Account',
-    items: [{ href: '/profile', label: 'My Profile' }],
+    heading: t('account'),
+    items: [{ href: '/profile', label: t('myProfile') }],
   });
 
   const initials = user.name

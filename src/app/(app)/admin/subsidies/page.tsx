@@ -98,11 +98,11 @@ export default async function SubsidiesPage({
         action={
           <form method="get" className="flex gap-2">
             <select name="status" defaultValue={selectedStatus} className="input !w-32 !py-1 text-xs">
-              <option value="">All statuses</option>
+              <option value="">{c('allStatuses')}</option>
               <option value="active">{c('active')}</option>
               <option value="inactive">{c('inactive')}</option>
             </select>
-            <button type="submit" className="btn-secondary btn-sm">Filter</button>
+            <button type="submit" className="btn-secondary btn-sm">{c('filter')}</button>
           </form>
         }
       >

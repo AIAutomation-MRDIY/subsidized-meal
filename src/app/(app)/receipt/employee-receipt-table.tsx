@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export type EmployeeRow = {
   name: string;
@@ -22,6 +23,7 @@ export type ReceiptGroup = {
 
 export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
   const [open, setOpen] = useState<ReceiptGroup | null>(null);
+  const t = useTranslations('receiptPage');
 
   return (
     <>
@@ -29,11 +31,11 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
         <table className="table">
           <thead>
             <tr>
-              <th>Dish</th>
-              <th>Restaurant</th>
-              <th>Delivery Site</th>
-              <th className="num">Total</th>
-              <th>Status</th>
+              <th>{t('colDish')}</th>
+              <th>{t('colRestaurant')}</th>
+              <th>{t('colDeliverySite')}</th>
+              <th className="num">{t('colTotal')}</th>
+              <th>{t('colStatus')}</th>
               <th></th>
             </tr>
           </thead>
@@ -48,21 +50,21 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
                   <div className="flex flex-wrap gap-1.5">
                     {g.confirmed > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                        ✓ {g.confirmed} confirmed
+                        ✓ {t('badgeNConfirmed', { count: g.confirmed })}
                       </span>
                     )}
                     {g.pending > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
-                        ⏳ {g.pending} pending
+                        ⏳ {t('badgeNPending', { count: g.pending })}
                       </span>
                     )}
                     {g.notReceived > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
-                        ✕ {g.notReceived} not received
+                        ✕ {t('badgeNNotReceived', { count: g.notReceived })}
                       </span>
                     )}
                     {g.confirmed === g.total && (
-                      <span className="text-xs text-slate-400">All confirmed</span>
+                      <span className="text-xs text-slate-400">{t('badgeAllConfirmed')}</span>
                     )}
                   </div>
                 </td>
@@ -71,7 +73,7 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
                     onClick={() => setOpen(g)}
                     className="btn-secondary btn-sm text-xs"
                   >
-                    View
+                    {t('viewButton')}
                   </button>
                 </td>
               </tr>
@@ -95,10 +97,10 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
                 <h2 className="font-semibold text-slate-900">{open.dishName}</h2>
                 <p className="mt-0.5 text-xs text-slate-500">{open.restaurantName} · {open.deliverySiteName}</p>
                 <div className="mt-2 flex gap-3 text-xs">
-                  <span className="text-emerald-700 font-medium">{open.confirmed} confirmed</span>
-                  <span className="text-amber-700 font-medium">{open.pending} pending</span>
+                  <span className="text-emerald-700 font-medium">{t('modalConfirmed', { count: open.confirmed })}</span>
+                  <span className="text-amber-700 font-medium">{t('modalPending', { count: open.pending })}</span>
                   {open.notReceived > 0 && (
-                    <span className="text-red-700 font-medium">{open.notReceived} not received</span>
+                    <span className="text-red-700 font-medium">{t('modalNotReceived', { count: open.notReceived })}</span>
                   )}
                 </div>
               </div>
@@ -116,11 +118,11 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th className="pb-2 font-medium">#</th>
-                    <th className="pb-2 font-medium">Name</th>
-                    <th className="pb-2 font-medium">Staff ID</th>
-                    <th className="pb-2 font-medium">Department</th>
-                    <th className="pb-2 font-medium">Status</th>
+                    <th className="pb-2 font-medium">{t('colNumber')}</th>
+                    <th className="pb-2 font-medium">{t('colName')}</th>
+                    <th className="pb-2 font-medium">{t('colStaffId')}</th>
+                    <th className="pb-2 font-medium">{t('colDepartment')}</th>
+                    <th className="pb-2 font-medium">{t('colStatus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -131,9 +133,9 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
                       <td className="py-2 font-mono text-xs text-slate-500">{emp.staffId ?? '—'}</td>
                       <td className="py-2 text-xs text-slate-500">{emp.department ?? '—'}</td>
                       <td className="py-2 text-xs font-medium">
-                        {emp.status === 'confirmed' && <span className="text-emerald-600">Confirmed</span>}
-                        {emp.status === 'not-received' && <span className="text-red-600">Not Received</span>}
-                        {emp.status === 'pending' && <span className="text-amber-600">Pending</span>}
+                        {emp.status === 'confirmed' && <span className="text-emerald-600">{t('statusConfirmed')}</span>}
+                        {emp.status === 'not-received' && <span className="text-red-600">{t('statusNotReceived')}</span>}
+                        {emp.status === 'pending' && <span className="text-amber-600">{t('statusPending')}</span>}
                       </td>
                     </tr>
                   ))}
@@ -144,7 +146,7 @@ export function EmployeeReceiptTable({ groups }: { groups: ReceiptGroup[] }) {
             {/* Footer */}
             <div className="flex justify-end border-t border-slate-200 px-5 py-3">
               <button onClick={() => setOpen(null)} className="btn-secondary btn-sm text-xs">
-                Close
+                {t('closeButton')}
               </button>
             </div>
           </div>

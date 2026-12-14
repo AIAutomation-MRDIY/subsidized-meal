@@ -1,4 +1,4 @@
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
@@ -13,14 +13,6 @@ import type { MealRow } from './meals-table';
 import { StarPicker } from './star-picker';
 
 export const dynamic = 'force-dynamic';
-
-const STATUS_OPTIONS = [
-  { value: '1', label: 'Upcoming' },
-  { value: '2', label: 'Confirmed' },
-  { value: '3', label: 'Auto' },
-  { value: '4', label: 'Pending' },
-  { value: '5', label: 'Missing' },
-];
 
 function computeItemStatus(item: {
   serviceDate: Date;
@@ -41,7 +33,16 @@ export default async function MyMealsPage({
 }) {
   const user = await requireCapability('order:place');
   const locale = await getLocale();
+  const t = await getTranslations('myMeals');
   const params = await searchParams;
+
+  const STATUS_OPTIONS = [
+    { value: '1', label: t('statusUpcoming') },
+    { value: '2', label: t('statusConfirmed') },
+    { value: '3', label: t('statusAuto') },
+    { value: '4', label: t('statusPending') },
+    { value: '5', label: t('statusMissing') },
+  ];
   const selectedWeek = params.week ?? '';
   const selectedRestaurant = params.restaurant ?? '';
   const selectedStatus = params.status ?? '';
@@ -154,8 +155,8 @@ export default async function MyMealsPage({
   return (
     <>
       <PageHeader
-        title="My Meals"
-        subtitle="Confirm you received your meal. Your upcoming and past meals are shown below."
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
@@ -163,9 +164,9 @@ export default async function MyMealsPage({
         <div className="mb-6">
           <form method="get" className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
-              <span className="text-xs text-slate-400">Service Week</span>
+              <span className="text-xs text-slate-400">{t('serviceWeekLabel')}</span>
               <select name="week" defaultValue={selectedWeek} className="input !py-1 text-sm">
-                <option value="">All weeks</option>
+                <option value="">{t('allWeeks')}</option>
                 {availableWeeks.map((c) => {
                   const key = toDateKey(c.serviceWeekStart);
                   return <option key={key} value={key}>{formatWeekRange(c.serviceWeekStart, locale)}</option>;
@@ -173,9 +174,9 @@ export default async function MyMealsPage({
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-xs text-slate-400">Status</span>
+              <span className="text-xs text-slate-400">{t('statusLabel')}</span>
               <select name="status" defaultValue={selectedStatus} className="input !py-1 text-sm">
-                <option value="">All statuses</option>
+                <option value="">{t('allStatuses')}</option>
                 {STATUS_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -183,9 +184,9 @@ export default async function MyMealsPage({
             </div>
             {userRestaurants.length > 1 && (
               <div className="flex flex-col gap-1">
-                <span className="text-xs text-slate-400">Restaurant</span>
+                <span className="text-xs text-slate-400">{t('restaurantLabel')}</span>
                 <select name="restaurant" defaultValue={selectedRestaurant} className="input !py-1 text-sm">
-                  <option value="">All restaurants</option>
+                  <option value="">{t('allRestaurants')}</option>
                   {userRestaurants.map(({ restaurantName }) => (
                     <option key={restaurantName} value={restaurantName}>{restaurantName}</option>
                   ))}
@@ -193,9 +194,9 @@ export default async function MyMealsPage({
               </div>
             )}
             <div className="flex items-center gap-2">
-              <button type="submit" className="btn-secondary btn-sm">Filter</button>
+              <button type="submit" className="btn-secondary btn-sm">{t('filter')}</button>
               {(selectedWeek || selectedStatus || selectedRestaurant) && (
-                <a href="/my-meals" className="text-xs text-slate-400 hover:text-slate-600 underline">Clear</a>
+                <a href="/my-meals" className="text-xs text-slate-400 hover:text-slate-600 underline">{t('clear')}</a>
               )}
             </div>
           </form>
@@ -205,7 +206,7 @@ export default async function MyMealsPage({
       {/* ── Today's meals ─────────────────────────────────────────────── */}
       {todayItems.length === 0 ? (
         <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-5 py-8 text-center">
-          <p className="text-sm font-medium text-slate-700">No paid meals for today</p>
+          <p className="text-sm font-medium text-slate-700">{t('noMealsToday')}</p>
           <p className="mt-1 text-xs text-slate-400">{formatDate(today, 'full', locale)}</p>
         </div>
       ) : (
@@ -216,16 +217,15 @@ export default async function MyMealsPage({
                 d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
             </svg>
             <h2 className="text-sm font-semibold text-emerald-900">
-              Today &mdash; {formatDate(today, 'full', locale)}
+              {t('today')} &mdash; {formatDate(today, 'full', locale)}
             </h2>
           </div>
 
           {todayItems.every((i) => i.receivedAt !== null) ? (
-            <p className="mb-3 text-xs text-emerald-700">All your meals for today are confirmed. Thank you!</p>
+            <p className="mb-3 text-xs text-emerald-700">{t('allConfirmedToday')}</p>
           ) : (
             <p className="mb-3 text-xs text-emerald-700">
-              Please confirm you received your meal. If you don&rsquo;t, it will be
-              automatically confirmed at <strong>{cutoffLabel}</strong>.
+              {t('confirmPrompt', { cutoffLabel })}
             </p>
           )}
 
@@ -258,7 +258,7 @@ export default async function MyMealsPage({
           </ul>
 
           {todayItems.some((i) => i.receivedAt === null) && (
-            <p className="mt-3 text-xs text-slate-400">Auto-confirm runs at {cutoffLabel}.</p>
+            <p className="mt-3 text-xs text-slate-400">{t('autoConfirmAt', { cutoffLabel })}</p>
           )}
         </section>
       )}
@@ -266,8 +266,8 @@ export default async function MyMealsPage({
       {/* ── All other meals grouped by week ───────────────────────────── */}
       {sortedWeeks.length === 0 ? (
         <EmptyState
-          title={selectedWeek || selectedStatus || selectedRestaurant ? 'No meals match your filters' : 'No meals found'}
-          hint={selectedWeek || selectedStatus || selectedRestaurant ? 'Try adjusting or clearing your filters.' : 'Your meal history will appear here.'}
+          title={selectedWeek || selectedStatus || selectedRestaurant ? t('noMealsMatchFilters') : t('noMealsFound')}
+          hint={selectedWeek || selectedStatus || selectedRestaurant ? t('tryAdjustingFilters') : t('mealHistoryWillAppear')}
         />
       ) : (
         <div className="grid gap-6">
@@ -276,8 +276,8 @@ export default async function MyMealsPage({
             const isUpcoming = toDateKey(weekStart) >= tomorrowKey;
             const confirmedCount = items.filter((i) => i.receivedAt !== null).length;
             const description = isUpcoming
-              ? `${items.length} meal${items.length !== 1 ? 's' : ''} upcoming`
-              : `${confirmedCount} of ${items.length} confirmed`;
+              ? t('mealsUpcoming', { count: items.length })
+              : t('confirmedOf', { confirmed: confirmedCount, total: items.length });
 
             const rows: MealRow[] = items.map((item) => ({
               id: item.id,

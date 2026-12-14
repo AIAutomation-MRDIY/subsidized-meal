@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { decodeTags } from '@/lib/db-compat';
 import { employeePriceFor } from '@/lib/subsidy';
-import { formatDate, formatDateTime, formatWeekRange, timeUntil, toDateKey } from '@/lib/cycle';
+import { formatDate, formatDateTime, formatWeekRange, timeUntilParts, toDateKey } from '@/lib/cycle';
 import { enforceCartMealsPerDay, remainingCapacityMap, subsidyRulesForCycle } from '@/lib/orders';
 import { getActiveDeliverySites } from '@/lib/cache';
 import { PageHeader, EmptyState, Alert } from '@/components/ui';
@@ -135,7 +135,13 @@ export default async function MenuPage({
               <span className="badge bg-emerald-100 text-emerald-800">{t('orderingOpen')}</span>
               <span>
                 {t('closes', { date: formatDateTime(cycle.orderCutoffAt, locale) })} ·{' '}
-                <span className="font-medium text-slate-700">{timeUntil(cycle.orderCutoffAt)}</span>
+                <span className="font-medium text-slate-700">{(() => {
+                  const p = timeUntilParts(cycle.orderCutoffAt);
+                  if (p.closed) return t('timeLeftClosed');
+                  if (p.days > 0) return t('timeLeftDaysHours', { days: p.days, hrs: p.hrs });
+                  if (p.hrs > 0) return t('timeLeftHoursMinutes', { hrs: p.hrs, mins: p.mins });
+                  return t('timeLeftMinutes', { mins: p.mins });
+                })()}</span>
               </span>
             </>
           )}

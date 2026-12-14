@@ -1,4 +1,4 @@
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
@@ -25,6 +25,7 @@ export default async function ReceiptPage({
 
   const params = await searchParams;
   const locale = await getLocale();
+  const t = await getTranslations('receiptPage');
 
   const activeTab = params.tab === 'employee' ? 'employee' : 'delivery';
 
@@ -41,8 +42,8 @@ export default async function ReceiptPage({
   if (cycles.length === 0) {
     return (
       <>
-        <PageHeader title="Receipt Confirmation" subtitle="Delivery and employee meal receipt tracking" />
-        <EmptyState title="No published weeks yet" hint="Publish a menu cycle to start tracking receipts." />
+        <PageHeader title={t('title')} subtitle={t('subtitle')} />
+        <EmptyState title={t('noCyclesTitle')} hint={t('noCyclesHint')} />
       </>
     );
   }
@@ -57,7 +58,7 @@ export default async function ReceiptPage({
   // ── Shared header ────────────────────────────────────────────────────────
   const header = (
     <PageHeader
-      title="Receipt Confirmation"
+      title={t('title')}
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
           <PhaseBadge phase={phase} />
@@ -75,7 +76,7 @@ export default async function ReceiptPage({
             ))}
           </select>
           <button type="submit" className="btn-secondary btn-sm">
-            Show
+            {t('showButton')}
           </button>
         </form>
       }
@@ -93,7 +94,7 @@ export default async function ReceiptPage({
             : 'text-slate-500 hover:text-slate-700'
         }`}
       >
-        Delivery Reception
+        {t('tabDelivery')}
       </a>
       <a
         href={baseUrl('employee')}
@@ -103,7 +104,7 @@ export default async function ReceiptPage({
             : 'text-slate-500 hover:text-slate-700'
         }`}
       >
-        Employee Meal Receipt
+        {t('tabEmployee')}
       </a>
     </div>
   );
@@ -155,13 +156,13 @@ export default async function ReceiptPage({
         {tabBar}
 
         <div className="mb-6 grid gap-4 sm:grid-cols-3">
-          <Stat label="Total Site-Days" value={totalSiteDays} />
-          <Stat label="Confirmed" value={confirmedCount} tone={confirmedCount === totalSiteDays && totalSiteDays > 0 ? 'positive' : 'default'} />
-          <Stat label="Pending" value={pendingCount} tone={pendingCount > 0 ? 'warning' : 'default'} />
+          <Stat label={t('statTotalSiteDays')} value={totalSiteDays} />
+          <Stat label={t('statConfirmed')} value={confirmedCount} tone={confirmedCount === totalSiteDays && totalSiteDays > 0 ? 'positive' : 'default'} />
+          <Stat label={t('statPending')} value={pendingCount} tone={pendingCount > 0 ? 'warning' : 'default'} />
         </div>
 
         {visibleSheet.length === 0 ? (
-          <EmptyState title="No paid orders for this week yet" hint="Orders need to be paid before they appear here." />
+          <EmptyState title={t('noPaidOrdersTitle')} hint={t('noPaidOrdersHint')} />
         ) : (
           <div className="grid gap-6">
             {[...bySite.values()].map(({ siteName, rows }) => {
@@ -173,19 +174,19 @@ export default async function ReceiptPage({
                 <Section
                   key={siteName}
                   title={siteName}
-                  description={`${siteConfirmed} of ${rows.length} days confirmed`}
+                  description={t('daysConfirmed', { confirmed: siteConfirmed, total: rows.length })}
                 >
                   <div className="overflow-x-auto">
                     <table className="table">
                       <thead>
                         <tr>
-                          <th>Service Date</th>
-                          <th>Restaurants</th>
-                          <th className="num">Meals</th>
-                          <th className="num">Orders</th>
-                          <th>Status</th>
-                          <th>Confirmed By</th>
-                          <th>Confirmed At</th>
+                          <th>{t('colServiceDate')}</th>
+                          <th>{t('colRestaurants')}</th>
+                          <th className="num">{t('colMeals')}</th>
+                          <th className="num">{t('colOrders')}</th>
+                          <th>{t('colStatus')}</th>
+                          <th>{t('colConfirmedBy')}</th>
+                          <th>{t('colConfirmedAt')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -209,9 +210,9 @@ export default async function ReceiptPage({
                               <td className="num text-slate-700">{r.orderCount}</td>
                               <td>
                                 {conf ? (
-                                  <span className="badge bg-emerald-100 text-emerald-800">Confirmed</span>
+                                  <span className="badge bg-emerald-100 text-emerald-800">{t('badgeConfirmed')}</span>
                                 ) : (
-                                  <span className="badge bg-amber-100 text-amber-800">Pending</span>
+                                  <span className="badge bg-amber-100 text-amber-800">{t('badgePending')}</span>
                                 )}
                               </td>
                               <td className="text-sm text-slate-600">
@@ -307,14 +308,14 @@ export default async function ReceiptPage({
       {tabBar}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <Stat label="Total Meals" value={totalItems} />
-        <Stat label="Confirmed" value={confirmedItems} tone={confirmedItems === totalItems && totalItems > 0 ? 'positive' : 'default'} />
-        <Stat label="Pending" value={pendingItems} tone={pendingItems > 0 ? 'warning' : 'default'} />
-        <Stat label="Not Received" value={notReceivedItems} tone={notReceivedItems > 0 ? 'warning' : 'default'} />
+        <Stat label={t('statTotalMeals')} value={totalItems} />
+        <Stat label={t('statConfirmed')} value={confirmedItems} tone={confirmedItems === totalItems && totalItems > 0 ? 'positive' : 'default'} />
+        <Stat label={t('statPending')} value={pendingItems} tone={pendingItems > 0 ? 'warning' : 'default'} />
+        <Stat label={t('statNotReceived')} value={notReceivedItems} tone={notReceivedItems > 0 ? 'warning' : 'default'} />
       </div>
 
       {orderItems.length === 0 ? (
-        <EmptyState title="No paid orders for this week yet" hint="Orders need to be paid before they appear here." />
+        <EmptyState title={t('noPaidOrdersTitle')} hint={t('noPaidOrdersHint')} />
       ) : (
         <div className="grid gap-6">
           {[...byDate.entries()].map(([dateKey, groups]) => {
@@ -327,7 +328,7 @@ export default async function ReceiptPage({
               <Section
                 key={dateKey}
                 title={`${formatDate(dateObj, 'weekday', locale)} · ${formatDate(dateObj, 'long', locale)}`}
-                description={`${dayConfirmed} of ${dayTotal} confirmed`}
+                description={t('dayConfirmed', { confirmed: dayConfirmed, total: dayTotal })}
               >
                 <EmployeeReceiptTable groups={groups} />
               </Section>

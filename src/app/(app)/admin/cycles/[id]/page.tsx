@@ -12,7 +12,7 @@ import {
   formatDate,
   formatDateTime,
   formatWeekRange,
-  timeUntil,
+  timeUntilParts,
   toDateKey,
   toLocalInputValue,
 } from '@/lib/cycle';
@@ -91,7 +91,14 @@ export default async function CycleDetailPage({
             {cycle.title ? <span>{cycle.title}</span> : null}
             {phase === 'OPEN' ? (
               <span className="font-medium text-emerald-700">
-                {t('cutoffIn', { time: timeUntil(cycle.orderCutoffAt) })}
+                {(() => {
+                  const p = timeUntilParts(cycle.orderCutoffAt);
+                  const timeStr = p.closed ? t('timeLeftClosed')
+                    : p.days > 0 ? t('timeLeftDaysHours', { days: p.days, hrs: p.hrs })
+                    : p.hrs > 0 ? t('timeLeftHoursMinutes', { hrs: p.hrs, mins: p.mins })
+                    : t('timeLeftMinutes', { mins: p.mins });
+                  return t('cutoffIn', { time: timeStr });
+                })()}
               </span>
             ) : null}
           </span>

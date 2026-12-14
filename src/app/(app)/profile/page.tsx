@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from 'next-intl/server';
+
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { ROLE_LABEL } from '@/lib/rbac';
@@ -6,6 +8,11 @@ import { ActionForm } from '@/components/action-form';
 import { changePassword } from './actions';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata() {
+  const t = await getTranslations('profile');
+  return { title: t('title') };
+}
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -25,25 +32,27 @@ export default async function ProfilePage() {
   });
 
   const canChangePassword = dbUser.authProvider === 'LOCAL';
-  const roleLabel = dbUser.superAdmin ? 'System Admin' : ROLE_LABEL[dbUser.role];
+  const t = await getTranslations('profile');
+  const locale = await getLocale();
+  const roleLabel = dbUser.superAdmin ? t('systemAdmin') : ROLE_LABEL[dbUser.role];
 
   return (
     <>
-      <PageHeader title="My Profile" />
+      <PageHeader title={t('title')} />
 
       <div className="max-w-xl space-y-6">
-        <Section title="Account Details">
+        <Section title={t('accountDetails')}>
           <dl className="divide-y divide-slate-100">
             {[
-              { label: 'Name', value: dbUser.name },
-              { label: 'Email', value: dbUser.email ?? '—' },
-              { label: 'Staff ID', value: dbUser.staffId ?? '—' },
-              { label: 'Department', value: dbUser.department ?? '—' },
-              { label: 'Role', value: roleLabel },
+              { label: t('name'), value: dbUser.name },
+              { label: t('email'), value: dbUser.email ?? '—' },
+              { label: t('staffId'), value: dbUser.staffId ?? '—' },
+              { label: t('department'), value: dbUser.department ?? '—' },
+              { label: t('role'), value: roleLabel },
               {
-                label: 'Last login',
+                label: t('lastLogin'),
                 value: dbUser.lastLoginAt
-                  ? new Intl.DateTimeFormat('en-MY', {
+                  ? new Intl.DateTimeFormat(locale, {
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     }).format(dbUser.lastLoginAt)
@@ -59,13 +68,13 @@ export default async function ProfilePage() {
         </Section>
 
         {canChangePassword ? (
-          <Section title="Change Password">
+          <Section title={t('changePasswordSection')}>
             <div className="px-5 py-4">
-              <ActionForm action={changePassword} submitLabel="Update Password">
+              <ActionForm action={changePassword} submitLabel={t('updatePassword')}>
                 <div className="space-y-4">
                   <div>
                     <label className="label" htmlFor="currentPassword">
-                      Current password
+                      {t('currentPassword')}
                     </label>
                     <input
                       id="currentPassword"
@@ -78,7 +87,7 @@ export default async function ProfilePage() {
                   </div>
                   <div>
                     <label className="label" htmlFor="newPassword">
-                      New password
+                      {t('newPassword')}
                     </label>
                     <input
                       id="newPassword"
@@ -89,12 +98,12 @@ export default async function ProfilePage() {
                       className="input mt-1"
                     />
                     <p className="mt-1 text-xs text-slate-500">
-                      At least 10 characters with uppercase, lowercase and a number.
+                      {t('passwordHint')}
                     </p>
                   </div>
                   <div>
                     <label className="label" htmlFor="confirmPassword">
-                      Confirm new password
+                      {t('confirmPassword')}
                     </label>
                     <input
                       id="confirmPassword"
@@ -110,9 +119,9 @@ export default async function ProfilePage() {
             </div>
           </Section>
         ) : (
-          <Section title="Password">
+          <Section title={t('passwordSection')}>
             <p className="px-5 py-4 text-sm text-slate-500">
-              Your password is managed by your organisation's directory. Contact IT to reset it.
+              {t('managedPassword')}
             </p>
           </Section>
         )}
