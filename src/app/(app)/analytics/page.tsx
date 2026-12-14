@@ -235,7 +235,7 @@ export default async function AnalyticsPage({
           title={t('noOrdersInRange')}
           hint={
             activeEntity
-              ? t('noOrdersForEntity', { entity: activeEntityName, weeks })
+              ? t('noOrdersForEntity', { entity: activeEntityName ?? activeEntity, weeks })
               : t('noOrdersInRangeHint')
           }
         />
