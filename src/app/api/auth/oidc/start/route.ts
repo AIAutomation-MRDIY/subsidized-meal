@@ -26,5 +26,10 @@ export async function GET() {
   store.set('oidc_state', state, opts);
   store.set('oidc_verifier', verifier, opts);
 
-  return NextResponse.redirect(await buildAuthorizeUrl(state, challenge));
+  try {
+    return NextResponse.redirect(await buildAuthorizeUrl(state, challenge));
+  } catch (err) {
+    console.error('[auth] OIDC start failed:', err);
+    return NextResponse.redirect(new URL('/login?error=sso_failed', process.env.APP_URL ?? 'http://localhost:3000'));
+  }
 }

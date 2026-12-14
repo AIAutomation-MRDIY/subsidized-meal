@@ -131,6 +131,14 @@ export async function processRefund(
   }
 
   const entityId = order.entityId ?? 'trading';
+  const isBetterpay = payment.provider?.startsWith('betterpay');
+
+  if (isBetterpay) {
+    return {
+      ok: false,
+      error: 'This order was paid via BetterPay. Please process the refund manually through the BetterPay merchant portal.',
+    };
+  }
 
   let apiKey: string;
   let mode: string;

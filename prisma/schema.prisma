@@ -92,6 +92,8 @@ model Entity {
   name                String
   hitpayKeyEncrypted  String?  // AES-256-GCM encrypted HitPay API key
   hitpaySaltEncrypted String?  // AES-256-GCM encrypted HitPay webhook salt
+  betterpayKeyEncrypted        String?  // AES-256-GCM encrypted BetterPay API key
+  betterpayMerchantIdEncrypted String?  // AES-256-GCM encrypted BetterPay merchant ID
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
@@ -558,6 +560,9 @@ model AppSettings {
 
   /// Whether employees can self-cancel a PAID order and queue a HitPay refund.
   selfCancelEnabled     Boolean @default(false)
+
+  /// Active payment gateway for all entities. HITPAY or BETTERPAY.
+  paymentGateway        String  @default("HITPAY")
 
   updatedAt          DateTime @updatedAt
   updatedById        String?

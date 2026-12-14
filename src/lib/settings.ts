@@ -2,6 +2,8 @@ import { getSiteSettingsCached } from '@/lib/cache';
 
 export const SETTINGS_ID = 'singleton';
 
+export type PaymentGateway = 'HITPAY' | 'BETTERPAY';
+
 export type SiteSettings = {
   siteName: string;
   logoUrl: string;
@@ -14,6 +16,8 @@ export type SiteSettings = {
   maxMealsPerDay: number;
   /// Whether employees can self-cancel a PAID order and queue a HitPay refund.
   selfCancelEnabled: boolean;
+  /// Active payment gateway used at checkout for all entities.
+  paymentGateway: PaymentGateway;
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -25,6 +29,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   mealReceiptCutoffHour: 18,
   maxMealsPerDay: 1,
   selfCancelEnabled: false,
+  paymentGateway: 'HITPAY',
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {
@@ -39,6 +44,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     mealReceiptCutoffHour: row?.mealReceiptCutoffHour ?? DEFAULT_SETTINGS.mealReceiptCutoffHour,
     maxMealsPerDay: row?.maxMealsPerDay ?? DEFAULT_SETTINGS.maxMealsPerDay,
     selfCancelEnabled: row?.selfCancelEnabled ?? DEFAULT_SETTINGS.selfCancelEnabled,
+    paymentGateway: (row?.paymentGateway === 'BETTERPAY' ? 'BETTERPAY' : 'HITPAY') as PaymentGateway,
   };
 }
 

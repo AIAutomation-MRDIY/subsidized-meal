@@ -7,7 +7,9 @@ import { prisma } from '@/lib/prisma';
 import { assertCapability } from '@/lib/session';
 import { audit, clearMeal, repriceOrder, selectMeal, setDeliverySite, validateForCheckout } from '@/lib/orders';
 import { createPaymentRequest } from '@/lib/hitpay';
-import { getEntityCredentials } from '@/lib/entity-config';
+import { createBetterpayBill } from '@/lib/betterpay';
+import { getEntityCredentials, getBetterpayCredentials } from '@/lib/entity-config';
+import { getSiteSettings } from '@/lib/settings';
 import { formatWeekRange } from '@/lib/cycle';
 import { createOrderPaidNotification } from '@/lib/notifications';
 import type { ActionState } from '@/components/action-form';
@@ -137,32 +139,64 @@ export async function checkout(_prev: ActionState, formData: FormData): Promise<
   let checkoutUrl!: string;
   let requestId: string | undefined;
 
+  const { paymentGateway } = await getSiteSettings();
+
   try {
-    const creds = await getEntityCredentials(entityId);
-    const request = await createPaymentRequest({
-      amountSen: fresh.netSen,
-      reference: fresh.reference,
-      purpose:   `Staff meals ${formatWeekRange(order.cycle.serviceWeekStart)}`,
-      email:     paymentEmail,
-      name:      user.name,
-      credentials: creds,
-    });
-    checkoutUrl = request.url;
-    requestId   = request.id;
+    if (paymentGateway === 'BETTERPAY') {
+      const creds = await getBetterpayCredentials(entityId);
+      const purpose = `Staff meals ${formatWeekRange(order.cycle.serviceWeekStart)}`;
+      const result = await createBetterpayBill({
+        amountSen: fresh.netSen,
+        reference: fresh.reference,
+        purpose,
+        email:     paymentEmail,
+        name:      user.name,
+        credentials: creds,
+        callbackUrlBe:     `${appBase}/api/webhooks/betterpay`,
+        callbackUrlFeSucc: `${appBase}/api/payment/betterpay/return`,
+        callbackUrlFeFail: `${appBase}/api/payment/betterpay/return`,
+      });
+      checkoutUrl = result.url;
+      requestId   = result.invoice;
 
-    await prisma.payment.create({
-      data: {
-        orderId:      fresh.id,
-        requestId,
-        status:       'PENDING',
-        amountSen:    fresh.netSen,
-        currency:     'MYR',
-        checkoutUrl,
-        receiptEmail: paymentEmail,
-        provider:     `hitpay_${entityId}`,
-      },
-    });
+      await prisma.payment.create({
+        data: {
+          orderId:      fresh.id,
+          requestId,
+          status:       'PENDING',
+          amountSen:    fresh.netSen,
+          currency:     'MYR',
+          checkoutUrl,
+          receiptEmail: paymentEmail,
+          provider:     `betterpay_${entityId}`,
+        },
+      });
+    } else {
+      const creds = await getEntityCredentials(entityId);
+      const request = await createPaymentRequest({
+        amountSen: fresh.netSen,
+        reference: fresh.reference,
+        purpose:   `Staff meals ${formatWeekRange(order.cycle.serviceWeekStart)}`,
+        email:     paymentEmail,
+        name:      user.name,
+        credentials: creds,
+      });
+      checkoutUrl = request.url;
+      requestId   = request.id;
 
+      await prisma.payment.create({
+        data: {
+          orderId:      fresh.id,
+          requestId,
+          status:       'PENDING',
+          amountSen:    fresh.netSen,
+          currency:     'MYR',
+          checkoutUrl,
+          receiptEmail: paymentEmail,
+          provider:     `hitpay_${entityId}`,
+        },
+      });
+    }
   } catch (err) {
     // Roll back to CART so the user can retry
     await prisma.order.update({

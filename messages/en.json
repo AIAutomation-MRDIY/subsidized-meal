@@ -223,7 +223,7 @@
     "signingIn": "Signing in...",
     "ldapHint": "Your MR DIY directory password works here.",
     "or": "or",
-    "ssoButton": "Sign in with company SSO",
+    "ssoButton": "Sign in with SSO",
     "contact": "Having trouble? Contact ai.automation@mrdiy.com",
     "invalidInput": "Invalid input.",
     "enterEmailOrStaffId": "Enter your email or employee ID.",

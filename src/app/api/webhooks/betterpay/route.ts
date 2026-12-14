@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyBetterpayWebhook } from '@/lib/betterpay';
+import { getBetterpayCredentials } from '@/lib/entity-config';
 import { createOrderPaidNotification } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
@@ -67,9 +68,26 @@ export async function POST(req: NextRequest) {
 
   const order = payment.order;
 
-  // Betterpay gateway retired — signature verification skipped
-  void verifyBetterpayWebhook;
-  void receivedHash;
+  // Verify webhook signature using entity-specific BetterPay API key
+  try {
+    const entityId = order.entityId ?? 'trading';
+    const creds = await getBetterpayCredentials(entityId);
+    const valid = verifyBetterpayWebhook(
+      creds.apiKey,
+      trxId,
+      invoice_no,
+      txn_status,
+      msg ?? '',
+      receivedHash,
+    );
+    if (!valid) {
+      console.warn('[betterpay webhook] Invalid signature for invoice:', invoice_no);
+      return new NextResponse('OK'); // Return OK so BetterPay stops retrying a payload we reject
+    }
+  } catch (err) {
+    console.error('[betterpay webhook] Signature verification failed:', err);
+    return new NextResponse('OK');
+  }
 
   // Audit log
   await prisma.auditLog.create({

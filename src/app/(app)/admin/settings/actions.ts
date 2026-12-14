@@ -31,6 +31,7 @@ const settingsSchema = z.object({
   mealReceiptCutoffHour: z.coerce.number().int().min(0).max(23),
   maxMealsPerDay: z.coerce.number().int().min(1, 'Must be at least 1.').max(10, 'Maximum is 10.'),
   selfCancelEnabled: z.coerce.boolean().optional(),
+  paymentGateway: z.enum(['HITPAY', 'BETTERPAY']).optional(),
 });
 
 export async function updateSiteSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -46,6 +47,7 @@ export async function updateSiteSettings(_prev: ActionState, formData: FormData)
     mealReceiptCutoffHour: parsed.data.mealReceiptCutoffHour,
     maxMealsPerDay: parsed.data.maxMealsPerDay,
     selfCancelEnabled: parsed.data.selfCancelEnabled ?? false,
+    paymentGateway: parsed.data.paymentGateway ?? 'HITPAY',
     updatedById: actor.id,
   };
 

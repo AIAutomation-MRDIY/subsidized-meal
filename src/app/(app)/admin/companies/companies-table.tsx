@@ -19,16 +19,19 @@ type EntityRow = {
   id: string;
   code: string;
   name: string;
-  configured: boolean;
+  hitpayConfigured: boolean;
+  betterpayConfigured: boolean;
   companyCount: number;
 };
 
 export function CompaniesTable({
   companyRows,
   entityRows,
+  activeGateway,
 }: {
   companyRows: CompanyRow[];
   entityRows: EntityRow[];
+  activeGateway: 'HITPAY' | 'BETTERPAY';
 }) {
   const [, startTransition] = useTransition();
 
@@ -134,8 +137,10 @@ export function CompaniesTable({
     const result = await updateEntity({
       id: entityId,
       name: String(fd.get('name') ?? ''),
-      hitpayApiKey: String(fd.get('hitpayApiKey') ?? '') || undefined,
-      hitpaySalt:   String(fd.get('hitpaySalt')   ?? '') || undefined,
+      hitpayApiKey:        String(fd.get('hitpayApiKey')        ?? '') || undefined,
+      hitpaySalt:          String(fd.get('hitpaySalt')          ?? '') || undefined,
+      betterpayApiKey:     String(fd.get('betterpayApiKey')     ?? '') || undefined,
+      betterpayMerchantId: String(fd.get('betterpayMerchantId') ?? '') || undefined,
     });
     setSaving(false);
     if (result.error) {
@@ -153,8 +158,10 @@ export function CompaniesTable({
     const result = await addEntity({
       code: String(fd.get('code') ?? ''),
       name: String(fd.get('name') ?? ''),
-      hitpayApiKey: String(fd.get('hitpayApiKey') ?? '') || undefined,
-      hitpaySalt:   String(fd.get('hitpaySalt')   ?? '') || undefined,
+      hitpayApiKey:        String(fd.get('hitpayApiKey')        ?? '') || undefined,
+      hitpaySalt:          String(fd.get('hitpaySalt')          ?? '') || undefined,
+      betterpayApiKey:     String(fd.get('betterpayApiKey')     ?? '') || undefined,
+      betterpayMerchantId: String(fd.get('betterpayMerchantId') ?? '') || undefined,
     });
     setSaving(false);
     if (result.error) {
@@ -173,7 +180,7 @@ export function CompaniesTable({
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Entities</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Each entity maps to a HitPay account. Set env vars per entity; admin manages name and code.
+              Each entity has its own payment credentials. Active gateway: <strong>{activeGateway === 'HITPAY' ? 'HitPay' : 'BetterPay'}</strong>.
             </p>
           </div>
           <button
@@ -203,15 +210,31 @@ export function CompaniesTable({
                 <input name="name" className="input mt-1" placeholder="MR DIY New Entity" required />
               </label>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-medium text-slate-600">
-                HitPay API Key
-                <input name="hitpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
-              </label>
-              <label className="block text-xs font-medium text-slate-600">
-                HitPay Webhook Salt
-                <input name="hitpaySalt" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
-              </label>
+            <div className="mt-1 rounded-lg border border-slate-200 p-3 space-y-3">
+              <p className="text-xs font-semibold text-slate-700">HitPay Credentials</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-slate-600">
+                  API Key
+                  <input name="hitpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
+                </label>
+                <label className="block text-xs font-medium text-slate-600">
+                  Webhook Salt
+                  <input name="hitpaySalt" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
+                </label>
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3 space-y-3">
+              <p className="text-xs font-semibold text-slate-700">BetterPay Credentials</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-slate-600">
+                  API Key
+                  <input name="betterpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
+                </label>
+                <label className="block text-xs font-medium text-slate-600">
+                  Merchant ID
+                  <input name="betterpayMerchantId" type="password" className="input mt-1" placeholder="Leave blank to configure later" autoComplete="off" />
+                </label>
+              </div>
             </div>
             <p className="text-xs text-slate-500">
               Credentials are encrypted before saving. You can leave them blank now and add them later by editing the entity.
@@ -230,7 +253,7 @@ export function CompaniesTable({
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <EntityTh col="code" label="Code" />
                 <EntityTh col="name" label="Name" />
-                <th className="px-4 py-3">HitPay Credentials</th>
+                <th className="px-4 py-3">Payment Credentials</th>
                 <EntityTh col="companies" label="Companies" />
                 <th className="px-4 py-3" />
               </tr>
@@ -248,17 +271,20 @@ export function CompaniesTable({
                     <td className="px-4 py-3 font-mono text-xs text-slate-700">{e.code}</td>
                     <td className="px-4 py-3 font-medium text-slate-900">{e.name}</td>
                     <td className="px-4 py-3">
-                      {e.configured ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Configured
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-red-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                          Not set
-                        </span>
-                      )}
+                      <div className="flex flex-col gap-1">
+                        <div className={`flex items-center gap-1.5 text-xs ${e.hitpayConfigured ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${e.hitpayConfigured ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                          HitPay
+                          {!e.hitpayConfigured && <span className="text-slate-400">(not set)</span>}
+                          {activeGateway === 'HITPAY' && <span className="rounded bg-amber-100 px-1 py-0.5 text-amber-700">active</span>}
+                        </div>
+                        <div className={`flex items-center gap-1.5 text-xs ${e.betterpayConfigured ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${e.betterpayConfigured ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                          BetterPay
+                          {!e.betterpayConfigured && <span className="text-slate-400">(not set)</span>}
+                          {activeGateway === 'BETTERPAY' && <span className="rounded bg-amber-100 px-1 py-0.5 text-amber-700">active</span>}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">{e.companyCount}</td>
                     <td className="px-4 py-3 text-right">
@@ -282,22 +308,46 @@ export function CompaniesTable({
                           {editEntityError && (
                             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{editEntityError}</p>
                           )}
-                          <div className="grid gap-3 sm:grid-cols-3">
+                          <div className="max-w-xs">
                             <label className="block text-xs font-medium text-slate-600">
                               Display Name <span className="text-red-500">*</span>
                               <input name="name" defaultValue={e.name} className="input mt-1" required />
                             </label>
-                            <label className="block text-xs font-medium text-slate-600">
-                              New HitPay API Key
-                              <input name="hitpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
-                            </label>
-                            <label className="block text-xs font-medium text-slate-600">
-                              New HitPay Webhook Salt
-                              <input name="hitpaySalt" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
-                            </label>
+                          </div>
+                          <div className="rounded-lg border border-slate-200 p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">
+                              HitPay Credentials
+                              {e.hitpayConfigured && <span className="ml-2 font-normal text-emerald-600">● Configured</span>}
+                            </p>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="block text-xs font-medium text-slate-600">
+                                New API Key
+                                <input name="hitpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
+                              </label>
+                              <label className="block text-xs font-medium text-slate-600">
+                                New Webhook Salt
+                                <input name="hitpaySalt" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
+                              </label>
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-slate-200 p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">
+                              BetterPay Credentials
+                              {e.betterpayConfigured && <span className="ml-2 font-normal text-emerald-600">● Configured</span>}
+                            </p>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="block text-xs font-medium text-slate-600">
+                                New API Key
+                                <input name="betterpayApiKey" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
+                              </label>
+                              <label className="block text-xs font-medium text-slate-600">
+                                New Merchant ID
+                                <input name="betterpayMerchantId" type="password" className="input mt-1" placeholder="Leave blank to keep current" autoComplete="off" />
+                              </label>
+                            </div>
                           </div>
                           <p className="text-xs text-slate-500">
-                            Leave both credential fields blank to keep the existing credentials. To rotate, enter both the new API key and salt.
+                            Leave credential fields blank to keep existing credentials. Enter both fields together to update.
                           </p>
                           <div className="flex justify-end">
                             <button type="submit" disabled={saving} className="btn-primary btn-sm">
@@ -352,11 +402,14 @@ export function CompaniesTable({
                 Entity <span className="text-red-500">*</span>
                 <select name="entityId" className="input mt-1" required>
                   <option value="">Select entity…</option>
-                  {entityRows.map((e) => (
-                    <option key={e.id} value={e.code}>
-                      {e.name}{!e.configured ? ' ⚠ no HitPay key' : ''}
-                    </option>
-                  ))}
+                  {entityRows.map((e) => {
+                    const activeOk = activeGateway === 'HITPAY' ? e.hitpayConfigured : e.betterpayConfigured;
+                    return (
+                      <option key={e.id} value={e.code}>
+                        {e.name}{!activeOk ? ' ⚠ no payment key' : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
             </div>

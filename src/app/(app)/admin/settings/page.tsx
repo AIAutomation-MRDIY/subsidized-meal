@@ -81,7 +81,7 @@ export default async function SettingsPage({
   // All 24 hours available — no restriction, admin knows what they're doing.
   const ALL_HOURS = Array.from({ length: 24 }, (_, i) => i);
   const maxMealsPerDay = settings.maxMealsPerDay;
-  const { selfCancelEnabled } = settings;
+  const { selfCancelEnabled, paymentGateway } = settings;
 
   return (
     <>
@@ -235,6 +235,43 @@ export default async function SettingsPage({
               <button type="submit" className="btn-primary">
                 {t('save')}
               </button>
+            </div>
+          </form>
+        </Section>
+      </div>
+
+      {/* ── Payment Gateway ─────────────────────────────────────────────────── */}
+      <div className="mt-6">
+        <Section
+          title="Payment Gateway"
+          description="Select the payment gateway used at checkout for all entities. Each entity must have its own credentials configured in Admin → Companies → Entities."
+        >
+          <form action={updateSiteSettingsPlain} className="p-5">
+            <input type="hidden" name="siteName" value={settings.siteName} />
+            <input type="hidden" name="supportEmail" value={settings.supportEmail ?? ''} />
+            <input type="hidden" name="maintenanceMessage" value={settings.maintenanceMessage ?? ''} />
+            <input type="hidden" name="mealReceiptCutoffHour" value={String(cutoffHour)} />
+            <input type="hidden" name="maxMealsPerDay" value={String(maxMealsPerDay)} />
+            <input type="hidden" name="selfCancelEnabled" value={selfCancelEnabled ? 'true' : 'false'} />
+
+            <div className="max-w-xs">
+              <label className="label" htmlFor="paymentGateway">Active gateway</label>
+              <select
+                id="paymentGateway"
+                name="paymentGateway"
+                defaultValue={paymentGateway}
+                className="input"
+              >
+                <option value="HITPAY">HitPay</option>
+                <option value="BETTERPAY">BetterPay</option>
+              </select>
+              <p className="mt-1 text-xs text-slate-500">
+                Changing this takes effect immediately for all new checkouts. Make sure all entities have credentials configured for the selected gateway before switching.
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <button type="submit" className="btn-primary">{t('save')}</button>
             </div>
           </form>
         </Section>

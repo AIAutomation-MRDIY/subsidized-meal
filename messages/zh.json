@@ -223,7 +223,7 @@
     "signingIn": "正在登录…",
     "ldapHint": "您的 MR DIY 目录密码可在此使用。",
     "or": "或",
-    "ssoButton": "使用公司单点登录",
+    "ssoButton": "使用SSO登录",
     "contact": "遇到问题？请联系 ai.automation@mrdiy.com",
     "invalidInput": "输入无效。",
     "enterEmailOrStaffId": "请输入您的邮箱或员工编号。",
