@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { prisma } from '@/lib/prisma';
-import { requireCapability } from '@/lib/session';
+import { requireSuperAdmin } from '@/lib/session';
 import { PageHeader } from '@/components/ui';
 import { isHitpayConfigured, isBetterpayConfigured } from '@/lib/entity-config';
 import { getSiteSettings } from '@/lib/settings';
@@ -10,7 +10,7 @@ import { CompaniesTable } from './companies-table';
 export const dynamic = 'force-dynamic';
 
 export default async function CompaniesPage() {
-  await requireCapability('settings:manage');
+  await requireSuperAdmin();
   const t = await getTranslations('companiesAdmin');
 
   const [companies, entities, settings] = await Promise.all([

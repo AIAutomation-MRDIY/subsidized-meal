@@ -43,6 +43,7 @@
     "systemAdmin": "System Admin"
   },
   "userMenu": {
+    "myProfile": "My Profile",
     "myOrders": "My Orders",
     "helpSupport": "Help & Support",
     "signOut": "Sign out",

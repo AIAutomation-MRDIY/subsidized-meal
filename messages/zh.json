@@ -43,6 +43,7 @@
     "systemAdmin": "系统管理员"
   },
   "userMenu": {
+    "myProfile": "我的资料",
     "myOrders": "我的订单",
     "helpSupport": "帮助与支持",
     "signOut": "登出",

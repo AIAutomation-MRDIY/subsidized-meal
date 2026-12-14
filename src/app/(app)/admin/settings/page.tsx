@@ -5,7 +5,7 @@ import { getSiteSettings, DEFAULT_SETTINGS, formatCutoffHour } from '@/lib/setti
 import { PageHeader, Section } from '@/components/ui';
 import { ActionForm, InlineSubmit } from '@/components/action-form';
 
-import { updateSiteSettings, updateSiteSettingsPlain, uploadBrandingImage, resetBrandingImage } from './actions';
+import { updateSiteSettings, updateSiteSettingsPlain, updatePaymentGateway, uploadBrandingImage, resetBrandingImage } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +71,7 @@ export default async function SettingsPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireCapability('settings:manage');
+  const user = await requireCapability('settings:manage');
   const t = await getTranslations('settingsAdmin');
   const settings = await getSiteSettings();
   const params = await searchParams;
@@ -237,42 +237,37 @@ export default async function SettingsPage({
         </Section>
       </div>
 
-      {/* ── Payment Gateway ─────────────────────────────────────────────────── */}
-      <div className="mt-6">
-        <Section
-          title={t('paymentGatewayTitle')}
-          description={t('paymentGatewayDesc')}
-        >
-          <form action={updateSiteSettingsPlain} className="p-5">
-            <input type="hidden" name="siteName" value={settings.siteName} />
-            <input type="hidden" name="supportEmail" value={settings.supportEmail ?? ''} />
-            <input type="hidden" name="maintenanceMessage" value={settings.maintenanceMessage ?? ''} />
-            <input type="hidden" name="mealReceiptCutoffHour" value={String(cutoffHour)} />
-            <input type="hidden" name="maxMealsPerDay" value={String(maxMealsPerDay)} />
-            <input type="hidden" name="selfCancelEnabled" value={selfCancelEnabled ? 'true' : 'false'} />
+      {/* ── Payment Gateway — superAdmin only ──────────────────────────────── */}
+      {user.superAdmin && (
+        <div className="mt-6">
+          <Section
+            title={t('paymentGatewayTitle')}
+            description={t('paymentGatewayDesc')}
+          >
+            <form action={updatePaymentGateway} className="p-5">
+              <div className="max-w-xs">
+                <label className="label" htmlFor="paymentGateway">{t('paymentGatewayActiveLabel')}</label>
+                <select
+                  id="paymentGateway"
+                  name="paymentGateway"
+                  defaultValue={paymentGateway}
+                  className="input"
+                >
+                  <option value="HITPAY">HitPay</option>
+                  <option value="BETTERPAY">BetterPay</option>
+                </select>
+                <p className="mt-1 text-xs text-slate-500">
+                  {t('paymentGatewayHint')}
+                </p>
+              </div>
 
-            <div className="max-w-xs">
-              <label className="label" htmlFor="paymentGateway">{t('paymentGatewayActiveLabel')}</label>
-              <select
-                id="paymentGateway"
-                name="paymentGateway"
-                defaultValue={paymentGateway}
-                className="input"
-              >
-                <option value="HITPAY">HitPay</option>
-                <option value="BETTERPAY">BetterPay</option>
-              </select>
-              <p className="mt-1 text-xs text-slate-500">
-                {t('paymentGatewayHint')}
-              </p>
-            </div>
-
-            <div className="mt-4">
-              <button type="submit" className="btn-primary">{t('save')}</button>
-            </div>
-          </form>
-        </Section>
-      </div>
+              <div className="mt-4">
+                <button type="submit" className="btn-primary">{t('save')}</button>
+              </div>
+            </form>
+          </Section>
+        </div>
+      )}
 
       {/* ── Cancellation & Refunds ──────────────────────────────────────────── */}
       <div className="mt-6">

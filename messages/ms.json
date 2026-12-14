@@ -43,6 +43,7 @@
     "systemAdmin": "Admin Sistem"
   },
   "userMenu": {
+    "myProfile": "Profil Saya",
     "myOrders": "Pesanan saya",
     "helpSupport": "Bantuan & sokongan",
     "signOut": "Log keluar",

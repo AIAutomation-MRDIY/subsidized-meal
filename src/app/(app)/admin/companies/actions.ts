@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { assertCapability } from '@/lib/session';
+import { assertSuperAdmin } from '@/lib/session';
 import { encrypt } from '@/lib/encrypt';
 
 export async function toggleEntitlement(companyId: string, enabled: boolean): Promise<void> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   await prisma.companyEntitlement.upsert({
     where: { companyId },
@@ -26,7 +26,7 @@ export async function upsertCompany(data: {
   bankAccountName?: string | null;
   bankAccountNumber?: string | null;
 }): Promise<{ error?: string }> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   const { id, code, name, entityId, bankName, bankAccountName, bankAccountNumber } = data;
 
@@ -79,7 +79,7 @@ export async function updateEntity(data: {
   betterpayApiKey?: string;
   betterpayMerchantId?: string;
 }): Promise<{ error?: string }> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   const name = data.name.trim();
   const hitpayKey  = data.hitpayApiKey?.trim()       || null;
@@ -129,7 +129,7 @@ export async function addEntity(data: {
   betterpayApiKey?: string;
   betterpayMerchantId?: string;
 }): Promise<{ error?: string }> {
-  await assertCapability('settings:manage');
+  await assertSuperAdmin();
 
   const code     = data.code.trim().toLowerCase();
   const name     = data.name.trim();

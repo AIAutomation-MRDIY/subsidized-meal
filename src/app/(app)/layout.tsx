@@ -144,8 +144,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ...(can(user.role, 'subsidy:manage') ? [{ href: '/admin/subsidies', label: t('subsidies') }] : []),
           ...(can(user.role, 'users:manage') ? [{ href: '/admin/users', label: t('usersRoles') }] : []),
           { href: '/admin/bulk-refund', label: t('bulkRefund') },
+          ...(user.superAdmin ? [{ href: '/admin/companies', label: t('companies') }] : []),
           ...(can(user.role, 'settings:manage') ? [
-            { href: '/admin/companies', label: t('companies') },
             { href: '/admin/settings', label: t('settings') },
           ] : []),
           ...(can(user.role, 'audit:view') ? [{ href: '/admin/audit', label: t('auditLog') }] : []),

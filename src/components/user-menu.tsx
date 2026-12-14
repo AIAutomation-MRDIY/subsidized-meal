@@ -90,7 +90,7 @@ export function UserMenu({
               onClick={() => setOpen(false)}
               className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
             >
-              My Profile
+              {t('myProfile')}
             </Link>
             {canViewOrders ? (
               <Link
