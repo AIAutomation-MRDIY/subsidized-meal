@@ -99,9 +99,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/admin/subsidies', label: t('subsidies') },
         { href: '/admin/users', label: t('usersRoles') },
         { href: '/admin/bulk-refund', label: t('bulkRefund') },
-        { href: '/admin/companies', label: t('companies') },
         { href: '/admin/settings', label: t('settings') },
         { href: '/admin/audit', label: t('auditLog') },
+      ],
+    });
+    groups.push({
+      heading: t('platform'),
+      items: [
+        { href: '/admin/companies', label: t('companies') },
+        { href: '/admin/platform-settings', label: t('settingsPlatform') },
       ],
     });
     groups.push({
