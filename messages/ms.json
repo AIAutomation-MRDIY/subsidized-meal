@@ -282,6 +282,7 @@
     "myMeals": "Status Hidangan Saya",
     "myOrders": "Sejarah Pesanan Saya",
     "administration": "Pentadbiran",
+    "platform": "Platform",
     "weeklyMenus": "Menu mingguan",
     "restaurants": "Restoran",
     "deliverySites": "Lokasi penghantaran",
@@ -296,6 +297,7 @@
     "receptionDeliveries": "Penghantaran",
     "bulkRefund": "Bayaran Balik Pukal",
     "settings": "Tetapan",
+    "settingsPlatform": "Tetapan Platform",
     "account": "Akaun",
     "myProfile": "Profil Saya",
     "companies": "Syarikat",
@@ -328,6 +330,14 @@
     "ssoInactive": "Akaun ini telah dinyahaktifkan. Hubungi pentadbir anda.",
     "ssoNotProvisioned": "Akaun anda belum disediakan. Sila minta pentadbir anda menambah anda sebagai pengguna.",
     "contactCustom": "Menghadapi masalah? Hubungi {email}"
+  },
+  "roles": {
+    "ADMIN": "Admin Operasi",
+    "ANALYTICS": "Analitik",
+    "FINANCE": "Kewangan",
+    "RECEPTION": "Penerimaan",
+    "USER": "Pekerja",
+    "SYSTEM_ADMIN": "Admin Sistem"
   },
   "forbidden": {
     "title": "Tidak tersedia untuk peranan anda",
@@ -1041,6 +1051,8 @@
     "title": "Tetapan",
     "subtitle": "Urus rupa dan identiti laman.",
     "savedSuccessfully": "Tetapan berjaya disimpan.",
+    "tabGeneral": "Umum",
+    "tabPlatform": "Platform",
     "branding": "Penjenamaan",
     "brandingHint": "Dipaparkan pada tab pelayar, pengepala aplikasi, dan skrin log masuk.",
     "save": "Simpan perubahan",

@@ -282,6 +282,7 @@
     "myMeals": "My Meal Status",
     "myOrders": "My Order History",
     "administration": "Administration",
+    "platform": "Platform",
     "weeklyMenus": "Weekly Menus",
     "restaurants": "Restaurants",
     "deliverySites": "Delivery Sites",
@@ -296,6 +297,7 @@
     "receptionDeliveries": "Deliveries",
     "bulkRefund": "Bulk Refund",
     "settings": "Settings",
+    "settingsPlatform": "Platform Settings",
     "account": "Account",
     "myProfile": "My Profile",
     "companies": "Companies",
@@ -328,6 +330,14 @@
     "ssoInactive": "This account has been deactivated. Contact your administrator.",
     "ssoNotProvisioned": "Your account hasn't been set up yet. Ask your administrator to add you as a user.",
     "contactCustom": "Having trouble? Contact {email}"
+  },
+  "roles": {
+    "ADMIN": "Operations Admin",
+    "ANALYTICS": "Analytics",
+    "FINANCE": "Finance",
+    "RECEPTION": "Reception",
+    "USER": "Employee",
+    "SYSTEM_ADMIN": "System Admin"
   },
   "forbidden": {
     "title": "Not available for your role",
@@ -1041,6 +1051,8 @@
     "title": "Settings",
     "subtitle": "Manage how the site looks and identifies itself.",
     "savedSuccessfully": "Settings saved successfully.",
+    "tabGeneral": "General",
+    "tabPlatform": "Platform",
     "branding": "Branding",
     "brandingHint": "Shown in the browser tab, the app header, and the sign-in screen.",
     "save": "Save changes",

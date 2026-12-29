@@ -73,14 +73,6 @@ export function landingPathFor(role: Role): string {
   }
 }
 
-export const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: 'Operations Admin',
-  ANALYTICS: 'Analytics',
-  FINANCE: 'Finance',
-  RECEPTION: 'Reception',
-  USER: 'Employee',
-};
-
 /**
  * Maps directory group names (Joget group names, lower-cased) to a Role.
  * Configured via JOGET_GROUP_ROLE_MAP, e.g.

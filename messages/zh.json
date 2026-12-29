@@ -282,6 +282,7 @@
     "myMeals": "我的用餐状态",
     "myOrders": "我的订单历史",
     "administration": "管理",
+    "platform": "平台",
     "weeklyMenus": "每周菜单",
     "restaurants": "餐厅",
     "deliverySites": "配送地点",
@@ -296,6 +297,7 @@
     "receptionDeliveries": "配送",
     "bulkRefund": "批量退款",
     "settings": "设置",
+    "settingsPlatform": "平台设置",
     "account": "账户",
     "myProfile": "我的档案",
     "companies": "公司",
@@ -328,6 +330,14 @@
     "ssoInactive": "此账户已停用，请联系您的管理员。",
     "ssoNotProvisioned": "您的帐户尚未设置，请联系管理员为您添加账户。",
     "contactCustom": "遇到问题？请联系 {email}"
+  },
+  "roles": {
+    "ADMIN": "运营管理员",
+    "ANALYTICS": "分析",
+    "FINANCE": "财务",
+    "RECEPTION": "接待",
+    "USER": "员工",
+    "SYSTEM_ADMIN": "系统管理员"
   },
   "forbidden": {
     "title": "您的角色无法访问此页面",
@@ -1041,6 +1051,8 @@
     "title": "设置",
     "subtitle": "管理网站的外观与身份标识。",
     "savedSuccessfully": "设置已成功保存。",
+    "tabGeneral": "常规",
+    "tabPlatform": "平台",
     "branding": "品牌设置",
     "brandingHint": "显示在浏览器标签、应用页眉和登录页面。",
     "save": "保存更改",

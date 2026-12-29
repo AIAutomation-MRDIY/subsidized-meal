@@ -24,28 +24,62 @@ const ALLOWED_TYPES: Record<string, boolean> = {
 
 // ── Site settings ────────────────────────────────────────────────────────────
 
-const settingsSchema = z.object({
-  siteName: z.string().trim().min(2, 'Site name must be at least 2 characters.').max(120),
-  supportEmail: z.string().trim().email('Must be a valid email address.').optional().or(z.literal('')),
-  maintenanceMessage: z.string().trim().max(500, 'Keep the banner under 500 characters.').optional(),
+// ── Admin-level operational settings (settings:manage) ───────────────────────
+
+const operationalSchema = z.object({
   mealReceiptCutoffHour: z.coerce.number().int().min(0).max(23),
   maxMealsPerDay: z.coerce.number().int().min(1, 'Must be at least 1.').max(10, 'Maximum is 10.'),
   selfCancelEnabled: z.coerce.boolean().optional(),
+  maintenanceMessage: z.string().trim().max(500, 'Keep the banner under 500 characters.').optional(),
+});
+
+export async function updateOperationalSettings(formData: FormData): Promise<void> {
+  const actor = await assertCapability('settings:manage');
+
+  const parsed = operationalSchema.parse(Object.fromEntries(formData));
+  const data = {
+    mealReceiptCutoffHour: parsed.mealReceiptCutoffHour,
+    maxMealsPerDay: parsed.maxMealsPerDay,
+    selfCancelEnabled: parsed.selfCancelEnabled ?? false,
+    maintenanceMessage: parsed.maintenanceMessage?.trim() || null,
+    updatedById: actor.id,
+  };
+
+  await prisma.appSettings.upsert({
+    where: { id: SETTINGS_ID },
+    create: { id: SETTINGS_ID, ...data },
+    update: data,
+  });
+
+  await audit(actor.id, 'settings.update', 'AppSettings', SETTINGS_ID, {
+    mealReceiptCutoffHour: data.mealReceiptCutoffHour,
+    maxMealsPerDay: data.maxMealsPerDay,
+    selfCancelEnabled: data.selfCancelEnabled,
+    maintenanceMessage: data.maintenanceMessage,
+  });
+
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/settings');
+  revalidateTag(CACHE_TAGS.siteSettings);
+  redirect('/admin/settings?saved=1');
+}
+
+// ── Platform-level settings (superAdmin only) ─────────────────────────────────
+
+const platformSettingsSchema = z.object({
+  siteName: z.string().trim().min(2, 'Site name must be at least 2 characters.').max(120),
+  supportEmail: z.string().trim().email('Must be a valid email address.').optional().or(z.literal('')),
 });
 
 export async function updateSiteSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await assertCapability('settings:manage');
+  const actor = await assertSuperAdmin();
 
-  const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
+  const parsed = platformSettingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const data = {
     siteName: parsed.data.siteName,
     supportEmail: parsed.data.supportEmail || null,
-    maintenanceMessage: parsed.data.maintenanceMessage?.trim() || null,
-    mealReceiptCutoffHour: parsed.data.mealReceiptCutoffHour,
-    maxMealsPerDay: parsed.data.maxMealsPerDay,
-    selfCancelEnabled: parsed.data.selfCancelEnabled ?? false,
     updatedById: actor.id,
   };
 
@@ -57,20 +91,13 @@ export async function updateSiteSettings(_prev: ActionState, formData: FormData)
 
   await audit(actor.id, 'settings.update', 'AppSettings', SETTINGS_ID, {
     siteName: data.siteName,
-    mealReceiptCutoffHour: data.mealReceiptCutoffHour,
-    maxMealsPerDay: data.maxMealsPerDay,
-    selfCancelEnabled: data.selfCancelEnabled,
   });
 
   revalidatePath('/', 'layout');
   revalidatePath('/admin/settings');
   revalidateTag(CACHE_TAGS.siteSettings);
 
-  redirect('/admin/settings?saved=1');
-}
-
-export async function updateSiteSettingsPlain(formData: FormData): Promise<void> {
-  await updateSiteSettings({}, formData);
+  redirect('/admin/platform-settings?saved=1');
 }
 
 export async function updatePaymentGateway(formData: FormData): Promise<void> {
@@ -82,9 +109,9 @@ export async function updatePaymentGateway(formData: FormData): Promise<void> {
     update: { paymentGateway: gateway, updatedById: actor.id },
   });
   await audit(actor.id, 'settings.update', 'AppSettings', SETTINGS_ID, { paymentGateway: gateway });
-  revalidatePath('/admin/settings');
+  revalidatePath('/admin/platform-settings');
   revalidateTag(CACHE_TAGS.siteSettings);
-  redirect('/admin/settings?saved=1');
+  redirect('/admin/platform-settings?saved=1');
 }
 
 // ── Branding images ──────────────────────────────────────────────────────────
@@ -98,7 +125,7 @@ const FIELD_FOR_KIND: Record<BrandingKind, 'logoUrl' | 'faviconUrl'> = {
 };
 
 export async function uploadBrandingImage(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await assertCapability('settings:manage');
+  const actor = await assertSuperAdmin();
 
   const kindParsed = brandingKindSchema.safeParse(formData.get('kind'));
   if (!kindParsed.success) return { error: 'Unknown image type.' };
@@ -136,7 +163,7 @@ export async function uploadBrandingImage(_prev: ActionState, formData: FormData
 }
 
 export async function resetBrandingImage(formData: FormData): Promise<void> {
-  const actor = await assertCapability('settings:manage');
+  const actor = await assertSuperAdmin();
 
   const kindParsed = brandingKindSchema.safeParse(formData.get('kind'));
   if (!kindParsed.success) return;

@@ -2,7 +2,6 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
-import { ROLE_LABEL } from '@/lib/rbac';
 import { PageHeader, Section } from '@/components/ui';
 import { ActionForm } from '@/components/action-form';
 import { changePassword } from './actions';
@@ -34,7 +33,8 @@ export default async function ProfilePage() {
   const canChangePassword = dbUser.authProvider === 'LOCAL';
   const t = await getTranslations('profile');
   const locale = await getLocale();
-  const roleLabel = dbUser.superAdmin ? t('systemAdmin') : ROLE_LABEL[dbUser.role];
+  const tRoles = await getTranslations('roles');
+  const roleLabel = dbUser.superAdmin ? tRoles('SYSTEM_ADMIN') : tRoles(dbUser.role as any);
 
   return (
     <>

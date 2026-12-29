@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 
 import { requireUser } from '@/lib/session';
-import { can, ROLE_LABEL } from '@/lib/rbac';
+import { can } from '@/lib/rbac';
 import { getSiteSettings } from '@/lib/settings';
 import { MobileNav, SideNav, type NavGroup } from '@/components/nav';
 import { toDateKey } from '@/lib/cycle';
@@ -45,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // ─────────────────────────────────────────────────────────────────────────
 
   const t = await getTranslations('nav');
+  const tRoles = await getTranslations('roles');
   const settings = await getSiteSettings();
 
   // Kitchen "not received" badge — only computed for users who can see /kitchen
@@ -99,9 +100,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/admin/subsidies', label: t('subsidies') },
         { href: '/admin/users', label: t('usersRoles') },
         { href: '/admin/bulk-refund', label: t('bulkRefund') },
-        { href: '/admin/companies', label: t('companies') },
         { href: '/admin/settings', label: t('settings') },
         { href: '/admin/audit', label: t('auditLog') },
+      ],
+    });
+    groups.push({
+      heading: t('platform'),
+      items: [
+        { href: '/admin/companies', label: t('companies') },
+        { href: '/admin/platform-settings', label: t('settingsPlatform') },
       ],
     });
     groups.push({
@@ -206,7 +213,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </Suspense>
               <UserMenu
                 name={user.name}
-                roleLabel={user.superAdmin ? 'System Admin' : ROLE_LABEL[user.role]}
+                roleLabel={user.superAdmin ? tRoles('SYSTEM_ADMIN') : tRoles(user.role as any)}
                 initials={initials}
                 canViewOrders={isSuperAdmin || can(user.role, 'order:place')}
                 onLogout={logoutAction}

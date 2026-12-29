@@ -25,6 +25,7 @@ import {
   ListBulletIcon,
   Squares2X2Icon,
   UserCircleIcon,
+  ServerStackIcon,
 } from '@heroicons/react/24/outline';
 
 import { ScrollFadeRow } from '@/components/scroll-fade-row';
@@ -47,8 +48,9 @@ const ROUTE_ICONS: Record<string, IconComponent> = {
   '/admin/subsidies':        BanknotesIcon,
   '/admin/users':            UsersIcon,
   '/admin/bulk-refund':      ArrowPathIcon,
-  '/admin/companies':        BuildingOffice2Icon,
-  '/admin/settings':         Cog6ToothIcon,
+  '/admin/companies':          BuildingOffice2Icon,
+  '/admin/settings':           Cog6ToothIcon,
+  '/admin/platform-settings':  ServerStackIcon,
   '/admin/audit':            ListBulletIcon,
   '/analytics':              ChartBarIcon,
   '/finance':                CurrencyDollarIcon,

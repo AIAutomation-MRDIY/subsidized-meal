@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { getCurrentUser } from '@/lib/session';
-import { landingPathFor, ROLE_LABEL } from '@/lib/rbac';
+import { landingPathFor } from '@/lib/rbac';
 import { logoutAction } from '@/app/login/actions';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function ForbiddenPage() {
   const user = await getCurrentUser();
   const t = await getTranslations('forbidden');
+  const tRoles = await getTranslations('roles');
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
@@ -17,7 +18,7 @@ export default async function ForbiddenPage() {
         <h1 className="text-lg font-semibold text-slate-900">{t('title')}</h1>
         <p className="mt-2 text-sm text-slate-600">
           {user
-            ? t('signedInAs', { name: user.name, role: ROLE_LABEL[user.role] })
+            ? t('signedInAs', { name: user.name, role: user.superAdmin ? tRoles('SYSTEM_ADMIN') : tRoles(user.role as any) })
             : t('needSignIn')}
         </p>
         <div className="mt-5 flex justify-center gap-2">
