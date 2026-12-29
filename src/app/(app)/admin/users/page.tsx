@@ -3,7 +3,6 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
 import { requireCapability } from '@/lib/session';
 import { containsInsensitive } from '@/lib/db-compat';
-import { ROLE_LABEL } from '@/lib/rbac';
 import { formatDateTime } from '@/lib/cycle';
 import { PageHeader, Section, EmptyState, Alert } from '@/components/ui';
 import { InlineSubmit } from '@/components/action-form';

@@ -331,6 +331,14 @@
     "ssoNotProvisioned": "您的帐户尚未设置，请联系管理员为您添加账户。",
     "contactCustom": "遇到问题？请联系 {email}"
   },
+  "roles": {
+    "ADMIN": "运营管理员",
+    "ANALYTICS": "分析",
+    "FINANCE": "财务",
+    "RECEPTION": "接待",
+    "USER": "员工",
+    "SYSTEM_ADMIN": "系统管理员"
+  },
   "forbidden": {
     "title": "您的角色无法访问此页面",
     "signedInAs": "您当前以 {name}（{role}）身份登录。该页面需要不同的权限。",

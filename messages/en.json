@@ -331,6 +331,14 @@
     "ssoNotProvisioned": "Your account hasn't been set up yet. Ask your administrator to add you as a user.",
     "contactCustom": "Having trouble? Contact {email}"
   },
+  "roles": {
+    "ADMIN": "Operations Admin",
+    "ANALYTICS": "Analytics",
+    "FINANCE": "Finance",
+    "RECEPTION": "Reception",
+    "USER": "Employee",
+    "SYSTEM_ADMIN": "System Admin"
+  },
   "forbidden": {
     "title": "Not available for your role",
     "signedInAs": "You are signed in as {name} ({role}). That page needs different permissions.",

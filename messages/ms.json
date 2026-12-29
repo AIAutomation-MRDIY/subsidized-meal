@@ -331,6 +331,14 @@
     "ssoNotProvisioned": "Akaun anda belum disediakan. Sila minta pentadbir anda menambah anda sebagai pengguna.",
     "contactCustom": "Menghadapi masalah? Hubungi {email}"
   },
+  "roles": {
+    "ADMIN": "Admin Operasi",
+    "ANALYTICS": "Analitik",
+    "FINANCE": "Kewangan",
+    "RECEPTION": "Penerimaan",
+    "USER": "Pekerja",
+    "SYSTEM_ADMIN": "Admin Sistem"
+  },
   "forbidden": {
     "title": "Tidak tersedia untuk peranan anda",
     "signedInAs": "Anda log masuk sebagai {name} ({role}). Halaman itu memerlukan kebenaran yang berbeza.",
